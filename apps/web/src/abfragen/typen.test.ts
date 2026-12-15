@@ -4,7 +4,9 @@ import { describe, expectTypeOf, it } from "vitest";
 import type { MitgliedMitName } from "../../../server/src/modules/mitglieder/index.ts";
 import type { OfflineStand } from "../../../server/src/modules/terminal/index.ts";
 import type { RoutenAntwort } from "../../../server/src/routes/antworttyp.ts";
+import type { datevRouten } from "../../../server/src/routes/datev.ts";
 import type { importRouten } from "../../../server/src/routes/importe.ts";
+import type { kioskRouten } from "../../../server/src/routes/kiosk.ts";
 import type { terminalRouten } from "../../../server/src/routes/terminals.ts";
 import type { zeitRouten } from "../../../server/src/routes/zeiten.ts";
 import { type Antwort, api, type Route, route } from "../api.ts";
@@ -62,5 +64,12 @@ describe("the types of the API's answers", () => {
     route<typeof zeitRouten, "/personen">("/api/v1/arbeitszeit/tag");
     // @ts-expect-error a route answers only its own methods
     route<typeof terminalRouten, "/geraete", "$delete">("/api/v1/terminal/geraete");
+  });
+
+  it("need an answer the route on the server gives a type", () => {
+    // @ts-expect-error GET /export answers a plain Response, whose body Hono does not know
+    route<typeof datevRouten, "/export">("/api/v1/arbeitszeit/datev/export");
+    // @ts-expect-error /koppeln answers POST only, and a method left out means $get
+    route<typeof kioskRouten, "/koppeln">("/api/v1/kiosk/koppeln");
   });
 });
