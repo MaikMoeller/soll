@@ -1,5 +1,7 @@
 import { type Stempelart, tagesstand } from "@soll/arbeitszeit";
+import type { Daten, ressourcen } from "../abfragen/schluessel.ts";
 import type { Antwort } from "../api.ts";
+import { demoBereichGet } from "./demoBereiche.ts";
 import {
   DEMO_KUNDEN,
   DEMO_MODELLE,
@@ -13,9 +15,12 @@ import { demoDienstplanGet, demoDienstplanWrite } from "./demoDienstplan.ts";
 
 const zustand = demoStartzustand();
 
+/** The resources of the app: each answer of the demo has the type the server answers with */
+type R = typeof ressourcen;
+
 const ok = <T>(daten: T, status = 200): Antwort<T> => ({ ok: true, status, daten });
 
-const tagDaten = (tag: string) => {
+const tagDaten = (tag: string): Daten<R["tag"]> => {
   const jetzt = Date.now();
   const umfeld = zustand.stempelungen;
   const stand = tagesstand(umfeld, jetzt, tag);
@@ -33,11 +38,16 @@ const tagDaten = (tag: string) => {
     stand: stand.ok
       ? stand.wert
       : {
-          status: "aus",
-          gearbeitetMinuten: 0,
-          pauseMinuten: 0,
-          sollMinuten: 468,
+          tag,
+          zustand: "aus",
+          seit: null,
+          istMinuten: 0,
+          pausenMinuten: 0,
+          pausenabzugMinuten: 0,
+          beginn: null,
+          ende: null,
           befunde: [],
+          ausblick: null,
           nichtHinterlegt: false,
         },
   };
@@ -64,7 +74,7 @@ const MONAT_MUSTER: readonly [string, number, string, string, string, string][] 
   ["26", 468, "07:06", "12:00", "12:30", "15:19"],
 ];
 
-const monatDaten = (monat: string) => ({
+const monatDaten = (monat: string): Daten<R["monat"]> => ({
   monat,
   nutzerId: zustand.betrieb.nutzerId,
   name: "Jonas Weber",
@@ -77,6 +87,8 @@ const monatDaten = (monat: string) => ({
   abschluss: null,
   ausgesondert: null,
   inhalt: {
+    fassung: 1,
+    nutzerId: zustand.betrieb.nutzerId,
     monat,
     summen: {
       sollMinuten: 8424,
@@ -103,11 +115,15 @@ const monatDaten = (monat: string) => ({
 });
 
 const getProjektzeitAntwort = (pfad: string, query: URLSearchParams): unknown => {
-  if (pfad === "/api/v1/projektzeit/kunden") return { kunden: DEMO_KUNDEN };
-  if (pfad === "/api/v1/projektzeit/projekte") return { projekte: DEMO_PROJEKTE };
-  if (pfad === "/api/v1/projektzeit/taetigkeiten") return { taetigkeiten: DEMO_TAETIGKEITEN };
-  if (pfad === "/api/v1/projektzeit/saetze") return { saetze: [] };
-  if (pfad === "/api/v1/projektzeit/saetze/personen") return { personen: [] };
+  if (pfad === "/api/v1/projektzeit/kunden")
+    return { kunden: DEMO_KUNDEN } satisfies Daten<R["kunden"]>;
+  if (pfad === "/api/v1/projektzeit/projekte")
+    return { projekte: DEMO_PROJEKTE } satisfies Daten<R["projekte"]>;
+  if (pfad === "/api/v1/projektzeit/taetigkeiten")
+    return { taetigkeiten: DEMO_TAETIGKEITEN } satisfies Daten<R["taetigkeiten"]>;
+  if (pfad === "/api/v1/projektzeit/saetze") return { saetze: [] } satisfies Daten<R["saetze"]>;
+  if (pfad === "/api/v1/projektzeit/saetze/personen")
+    return { personen: [] } satisfies Daten<R["satzPersonen"]>;
   if (pfad === "/api/v1/projektzeit/stoppuhr")
     return {
       nutzerId: "jonas",
@@ -119,8 +135,9 @@ const getProjektzeitAntwort = (pfad: string, query: URLSearchParams): unknown =>
       gebuchtMinuten: 150,
       hinweis: null,
       zuletzt: [{ projektId: "p1", taetigkeitId: "t2" }],
-    };
-  if (pfad === "/api/v1/projektzeit/stundennachweise") return { nachweise: [] };
+    } satisfies Daten<R["stoppuhr"]>;
+  if (pfad === "/api/v1/projektzeit/stundennachweise")
+    return { nachweise: [] } satisfies Daten<R["nachweise"]>;
   if (pfad === "/api/v1/projektzeit/stundennachweise/vorschau") {
     const params = Object.fromEntries(query);
     const projekt = DEMO_PROJEKTE.find((p) => p.projektId === params.projektId) ?? DEMO_PROJEKTE[0];
@@ -135,7 +152,7 @@ const getProjektzeitAntwort = (pfad: string, query: URLSearchParams): unknown =>
       zeilen: [],
       summeMinuten: 0,
       stand: "demo-stand",
-    };
+    } satisfies Daten<R["nachweisVorschau"]>;
   }
   return undefined;
 };
@@ -145,89 +162,20 @@ const getBereichAntwort = (pfad: string, query: URLSearchParams): unknown => {
   if (dienstplan !== undefined) return dienstplan;
   const projektzeit = getProjektzeitAntwort(pfad, query);
   if (projektzeit !== undefined) return projektzeit;
-  if (pfad === "/api/v1/projektzeit/auslastung")
-    return {
-      monat: query.get("monat") ?? "2026-10",
-      jePersonSeit: null,
-      team: {
-        art: "team",
-        personen: 5,
-        anwesendMinuten: 35044,
-        abrechenbarMinuten: 17677,
-        internMinuten: 2640,
-        ohneBuchungMinuten: 14727,
-        abrechenbarProzent: 50,
-      },
-    };
-  if (pfad === "/api/v1/projektzeit/auslastung/personen")
-    return {
-      monat: query.get("monat") ?? "2026-10",
-      personen: [
-        {
-          nutzerId: "jonas",
-          name: "Jonas Weber",
-          anwesendMinuten: 9360,
-          abrechenbarMinuten: 6840,
-          internMinuten: 1080,
-          ohneBuchungMinuten: 1440,
-          abrechenbarProzent: 73,
-        },
-        {
-          nutzerId: "miriam",
-          name: "Miriam Koch",
-          anwesendMinuten: 8940,
-          abrechenbarMinuten: 5940,
-          internMinuten: 1320,
-          ohneBuchungMinuten: 1680,
-          abrechenbarProzent: 66,
-        },
-        {
-          nutzerId: "tarek",
-          name: "Tarek Al-Mansour",
-          anwesendMinuten: 9120,
-          abrechenbarMinuten: 4897,
-          internMinuten: 960,
-          ohneBuchungMinuten: 3263,
-          abrechenbarProzent: 54,
-        },
-      ],
-    };
-  if (pfad === "/api/v1/projektzeit/haben/zugang") return { verbunden: false, url: null };
-  if (pfad === "/api/v1/betrieb/pruefung") return zustand.pruefung;
-  if (pfad === "/api/v1/arbeitszeit/erinnerungen")
-    return {
-      vapidSchluessel: "",
-      wuensche: { ausstempeln: true, pause: true, monat: true, mail: true },
-      regeln: { gehenMinuten: 1200, pauseVorlauf: 15, monatTag: 3 },
-      mail: true,
-      geraete: 0,
-    };
-  if (pfad === "/api/v1/arbeitszeit/datev")
-    return {
-      beraterNr: "12345",
-      mandantenNr: "67890",
-      lohnarten: {},
-      postenarten: [],
-      personen: DEMO_PERSONEN.map((p, i) => ({
-        nutzerId: p.nutzerId,
-        name: p.name,
-        personalnummer: String(100 + i),
-      })),
-    };
-  if (pfad === "/api/v1/terminal/geraete") return { geraete: [] };
-  if (pfad === "/api/v1/terminal/personen") return { personen: [] };
-  if (pfad === "/api/v1/terminal/karten") return { karten: [] };
-  if (pfad === "/api/v1/zugaenge") return { zugaenge: [] };
-  if (pfad === "/api/v1/standorte")
-    return { standorte: [{ standortId: "st1", name: "Hamburg", bundesland: "DE-HH" }] };
+  const bereich = demoBereichGet(pfad, query);
+  if (bereich !== undefined) return bereich;
+  if (pfad === "/api/v1/betrieb/pruefung") return zustand.pruefung satisfies Daten<R["pruefung"]>;
   return {};
 };
 
 const getAntwort = (pfad: string, query: URLSearchParams): unknown => {
   if (pfad === "/api/v1/betrieb") return zustand.betrieb;
-  if (pfad === "/api/v1/arbeitszeit/personen") return { personen: DEMO_PERSONEN };
-  if (pfad === "/api/v1/arbeitszeit/modelle") return { modelle: DEMO_MODELLE };
-  if (pfad === "/api/v1/arbeitszeit/sollquellen") return { quellen: [], fruehestens: null };
+  if (pfad === "/api/v1/arbeitszeit/personen")
+    return { personen: DEMO_PERSONEN } satisfies Daten<R["personen"]>;
+  if (pfad === "/api/v1/arbeitszeit/modelle")
+    return { modelle: DEMO_MODELLE } satisfies Daten<R["modelle"]>;
+  if (pfad === "/api/v1/arbeitszeit/sollquellen")
+    return { quellen: [], fruehestens: null } satisfies Daten<R["sollquellen"]>;
   if (pfad === "/api/v1/arbeitszeit/tag") return tagDaten(query.get("datum") ?? heuteTag());
   if (pfad === "/api/v1/arbeitszeit/monat") return monatDaten(query.get("monat") ?? "2026-11");
   if (pfad === "/api/v1/arbeitszeit/abwesenheiten")
@@ -244,71 +192,22 @@ const getAntwort = (pfad: string, query: URLSearchParams): unknown => {
         beantragtHalbtage: 0,
         restHalbtage: 46,
       },
-      kinderkrank: { ok: true, wert: { anspruchJeKind: 15, jeKind: {} } },
+      kinderkrank: {
+        ok: true,
+        wert: {
+          jahr: 2026,
+          jeKind: {},
+          gesamt: 0,
+          anspruchJeKind: 15,
+          hoechstens: 35,
+          befunde: [],
+        },
+      },
       rechte: { freigeben: true, gesundheit: true, einstellen: true },
       abwesenheiten: zustand.abwesenheiten,
-    };
-  if (pfad === "/api/v1/arbeitszeit/abwesenheiten/offen") return { antraege: [], erinnerungen: [] };
-  if (pfad === "/api/v1/arbeitszeit/abwesenheiten/team")
-    return {
-      von: "2026-11-25",
-      bis: "2026-12-22",
-      standortId: "st1",
-      feiertage: [],
-      abwesenheiten: [
-        {
-          abwesenheitId: "t-1",
-          nutzerId: "miriam",
-          name: "Miriam Koch",
-          art: "abwesend",
-          von: "2026-11-30",
-          bis: "2026-12-04",
-          ersterHalb: false,
-          letzterHalb: false,
-          stornierbar: true,
-        },
-        {
-          abwesenheitId: "t-2",
-          nutzerId: "tarek",
-          name: "Tarek Al-Mansour",
-          art: "abwesend",
-          von: "2026-12-10",
-          bis: "2026-12-11",
-          ersterHalb: false,
-          letzterHalb: true,
-          stornierbar: true,
-        },
-      ],
-    };
-  if (pfad === "/api/v1/arbeitszeit/konten")
-    return {
-      nutzerId: query.get("nutzerId") ?? "jonas",
-      name: "Jonas Weber",
-      heute: heuteTag(),
-      urlaub: {
-        ok: true,
-        restHalbtage: 40,
-        geplantHalbtage: 6,
-        toepfe: [{ jahr: 2026, anspruchHalbtage: 56, restHalbtage: 40, verfaelltAm: null }],
-        befunde: [],
-      },
-      ueberstunden: {
-        ok: true,
-        saldoMinuten: 215,
-        verlauf: [
-          { monat: "2026-06", saldoMinuten: 45 },
-          { monat: "2026-07", saldoMinuten: 120 },
-          { monat: "2026-08", saldoMinuten: 95 },
-          { monat: "2026-09", saldoMinuten: 165 },
-          { monat: "2026-10", saldoMinuten: 190 },
-          { monat: "2026-11", saldoMinuten: 215 },
-        ],
-        luecken: [],
-      },
-      hinweise: [],
-      anpassungen: [],
-      rechte: { pflegen: true },
-    };
+    } satisfies Daten<R["abwesenheiten"]>;
+  if (pfad === "/api/v1/arbeitszeit/abwesenheiten/offen")
+    return { antraege: [], erinnerungen: [] } satisfies Daten<R["abwesenheitenOffen"]>;
   return getBereichAntwort(pfad, query);
 };
 
@@ -355,6 +254,9 @@ const schreiben = (pfad: string, body: Record<string, unknown>, methode: string)
       abgerechnetAm: null,
       minuten: 0,
       kommen: null,
+      externId: null,
+      externQuelle: null,
+      importId: null,
     };
     return { ok: true };
   }
@@ -373,17 +275,18 @@ const schreiben = (pfad: string, body: Record<string, unknown>, methode: string)
   return { ok: true };
 };
 
-export const demoAntwort = async <T>(
+/** Answers a call of the API in the demo, as `api()` answers it: of no type yet */
+export const demoAntwort = async (
   roherPfad: string,
   init: { method?: string; body?: unknown } = {},
-): Promise<Antwort<T>> => {
+): Promise<Antwort<unknown>> => {
   const [pfad, queryText = ""] = roherPfad.split("?");
   const query = new URLSearchParams(queryText);
   const methode = init.method ?? (init.body === undefined ? "GET" : "POST");
-  if (methode === "GET") return ok(getAntwort(pfad ?? "", query) as T);
+  if (methode === "GET") return ok(getAntwort(pfad ?? "", query));
   const body = (init.body && typeof init.body === "object" ? init.body : {}) as Record<
     string,
     unknown
   >;
-  return ok(schreiben(pfad ?? "", body, methode) as T);
+  return ok(schreiben(pfad ?? "", body, methode));
 };
