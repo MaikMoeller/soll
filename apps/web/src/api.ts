@@ -70,14 +70,15 @@ type Ende<P extends string> = P extends `${infer Vor}:${string}/${infer Nach}`
  * Binds a path of the API to the route on the server that answers it: the group of routes
  * (`typeof zeitRouten`, by `import type`), the path within the group, which the path has to end
  * like, and the method (`$get` unless given). The answer's type is read from the route there
- * (docs/entwicklung.md, "Daten laden").
+ * (docs/entwicklung.md, "Daten laden"). A route that gives its answer no type (a plain `Response`,
+ * or a method it does not answer) takes no path: its answer would be `never`, which fits any use.
  */
 export const route = <
   Routen,
   Pfad extends RoutenPfad<Routen>,
   Methode extends RoutenMethode<Routen, Pfad> = "$get" & RoutenMethode<Routen, Pfad>,
 >(
-  pfad: `${string}${Ende<Pfad>}`,
+  pfad: [RoutenAntwort<Routen, Pfad, Methode>] extends [never] ? never : `${string}${Ende<Pfad>}`,
 ): Route<RoutenAntwort<Routen, Pfad, Methode>> => ({ pfad, antwort: (daten) => daten });
 
 /** Calls a route of the API; its answer has the type the route on the server declares */
