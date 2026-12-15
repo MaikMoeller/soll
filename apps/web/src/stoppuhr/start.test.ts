@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notizAn } from "./start.ts";
+import { notizAn, notizAus } from "./start.ts";
 import type { Buchung } from "./typen.ts";
 
 const laufend = {
@@ -32,5 +32,17 @@ describe("notizAn", () => {
     const intern = { ...laufend, projektId: null };
     expect(notizAn(intern, { projektId: null, taetigkeitId: "montage" }, "x")).toBe("b1");
     expect(notizAn(intern, { projektId: "elbhof", taetigkeitId: "montage" }, "x")).toBeNull();
+  });
+});
+
+describe("notizAus", () => {
+  it("takes the note of a form without the blanks around it", () => {
+    const daten = new FormData();
+    daten.set("notiz", "  Vorwand montieren \n");
+    expect(notizAus(daten)).toBe("Vorwand montieren");
+  });
+
+  it("takes a form without a note as an empty one", () => {
+    expect(notizAus(new FormData())).toBe("");
   });
 });

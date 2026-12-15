@@ -7,6 +7,7 @@ import { Fehler } from "../rahmen/karte.tsx";
 import { minuteAus } from "../zeiten/aktionen.ts";
 import { Auswahl, wahlAus } from "./auswahl.tsx";
 import type { BuchungFelder, StoppuhrAktionen, StoppuhrQuelle } from "./quelle.ts";
+import { notizAus } from "./start.ts";
 import { buchungFehler } from "./text.ts";
 import type { Buchung } from "./typen.ts";
 
@@ -66,7 +67,7 @@ export const BuchungDialog = (props: {
     const felder: BuchungFelder = {
       ...wahlAus(daten),
       ...spanne,
-      notiz: String(daten.get("notiz") ?? "").trim(),
+      notiz: notizAus(daten),
     };
     const b = buchung();
     const antwort = b

@@ -131,8 +131,7 @@ Arbeitszeit unter dem Stempelknopf, ohne (Solo) allein.
 - **Anzeige mit Sekunden.** Die laufende Uhr zeigt Stunden, Minuten und Sekunden (`0:00:12`), damit man
   sieht, dass sie läuft; der Punkt daneben pulsiert, außer das Gerät bittet um weniger Bewegung. Die
   Sekunden zählen ab dem auf die Minute abgerundeten Beginn der Buchung, Stunden und Minuten der Anzeige
-  sind also genau die, die gebucht werden. Gebucht wird weiter in ganzen Minuten, nur die Anzeige hat
-  Sekunden.
+  sind also genau die, die gebucht werden.
 - **Verweis auf die Stempelung.** Jede Buchung gehört zu einem Arbeitstag: dem Tag der Schicht, in die
   ihr Beginn fällt (eine Buchung nach Mitternacht in einer Nachtschicht zum Tag, an dem die Schicht
   beginnt), außerhalb jeder Schicht zum Kalendertag ihres Beginns. Der Arbeitstag wird beim Schreiben
