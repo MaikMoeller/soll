@@ -2,7 +2,7 @@ import { tagInBerlin } from "@soll/arbeitszeit";
 import { Button, DatePicker } from "@soll/ui";
 import { createMemo, createSignal, Loading, Show } from "solid-js";
 import { abfrage, aenderung, daten } from "../abfragen/abfrage.ts";
-import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
+import { alle, type Daten, PFAD, ressourcen } from "../abfragen/schluessel.ts";
 import { api } from "../api.ts";
 import { Feld } from "../dienstplan/felder.tsx";
 import { feld } from "../einrichtung/stil.ts";
@@ -11,8 +11,8 @@ import { Fehler } from "../rahmen/karte.tsx";
 import { aktuellerBetrieb } from "../sitzung/sitzung.ts";
 import { istInhaber } from "../sitzung/ziel.ts";
 
-type Quelle = "modell" | "plan";
-type Stand = { quellen: { ab: string; quelle: Quelle }[]; fruehestens: string | null };
+type Stand = Daten<typeof ressourcen.sollquellen>;
+type Quelle = Stand["quellen"][number]["quelle"];
 
 const NAMEN: Record<Quelle, () => string> = {
   modell: () => m.target_source_model(),
@@ -36,14 +36,14 @@ export const SollquelleEinstellung = () => {
     const betrieb = aktuellerBetrieb();
     return betrieb !== null && istInhaber(betrieb);
   });
-  const stand = abfrage<Stand>(() => (inhaber() ? ressourcen.sollquellen() : null));
+  const stand = abfrage(() => (inhaber() ? ressourcen.sollquellen() : null));
   const [quelle, setQuelle] = createSignal<Quelle>("plan");
   const [ab, setAb] = createSignal("");
   const [fehler, setFehler] = createSignal("");
   const [status, setStatus] = createSignal("");
   const speichern = aenderung(
     (eingabe: { ab: string; quelle: Quelle }) =>
-      api<Stand>(PFAD.sollquellen, { method: "PUT", body: eingabe }),
+      api(PFAD.sollquellen, { method: "PUT", body: eingabe }),
     () => [
       alle(PFAD.sollquellen),
       alle(PFAD.monat),

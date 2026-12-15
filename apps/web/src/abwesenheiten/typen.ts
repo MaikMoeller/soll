@@ -1,89 +1,38 @@
-import type {
-  Abwesenheitsart,
-  BescheinigungsPruefung,
-  KinderkrankErgebnis,
-  SichtbareArt,
-  Tag,
-} from "@soll/arbeitszeit";
+import type { Abwesenheitsart } from "@soll/arbeitszeit";
+import type { abwesenheitRouten } from "../../../server/src/routes/abwesenheiten.ts";
+import type { RoutenAntwort } from "../../../server/src/routes/antworttyp.ts";
+import type { Daten, ressourcen } from "../abfragen/schluessel.ts";
 
-/** An absence as the server shows it to the caller (apps/server, routes/abwesenheit-sicht.ts) */
-export type Abwesenheit = {
-  abwesenheitId: string;
-  nutzerId: string;
-  art: SichtbareArt;
-  von: Tag;
-  bis: Tag | null;
-  ersterHalb: boolean;
-  letzterHalb: boolean;
-  status: "beantragt" | "genehmigt" | "abgelehnt" | "zurueckgezogen" | "storniert";
-  kind: string | null;
-  bescheinigung: "eau" | "papier" | null;
-  grund: string | null;
-  urlaubHalbtage?: number | null;
-  frist?: BescheinigungsPruefung | null;
-  name?: string;
-};
-
-export type Urlaubsstand = {
-  jahr: number;
-  anspruchHalbtage: number;
-  genommenHalbtage: number;
-  beantragtHalbtage: number;
-  restHalbtage: number;
-};
+/* The absences as the routes of /api/v1/arbeitszeit/abwesenheiten answer (routes/abwesenheit-sicht.ts) */
 
 /** GET /api/v1/arbeitszeit/abwesenheiten */
-export type Liste = {
-  nutzerId: string;
-  name: string;
-  jahr: number;
-  heute: Tag;
-  bescheinigungAbTag: number;
-  rechte: { freigeben: boolean; gesundheit: boolean; einstellen: boolean };
-  abwesenheiten: Abwesenheit[];
-  urlaub: Urlaubsstand | null;
-  kinderkrank: KinderkrankErgebnis | null;
-};
+export type Liste = Daten<typeof ressourcen.abwesenheiten>;
 
-export type Erinnerung = {
-  abwesenheitId: string;
-  nutzerId: string;
-  name: string;
-  von: Tag;
-  faelligAm: Tag;
-  ueberfaellig: boolean;
-};
+export type Urlaubsstand = NonNullable<Liste["urlaub"]>;
 
 /** GET /api/v1/arbeitszeit/abwesenheiten/offen */
-export type Offen = { antraege: Abwesenheit[]; erinnerungen: Erinnerung[] };
+export type Offen = Daten<typeof ressourcen.abwesenheitenOffen>;
 
-/** GET /api/v1/arbeitszeit/abwesenheiten/team */
-export type TeamEintrag = {
-  abwesenheitId: string;
-  nutzerId: string;
-  name: string;
-  /** every absence reads „abwesend“ in the team calendar (Art. 9 DSGVO) */
-  art: "abwesend";
-  von: Tag;
-  /** an end beyond what is shown, or an open one, reads as the last day shown */
-  bis: Tag;
-  ersterHalb: boolean;
-  letzterHalb: boolean;
-  /** only for whoever approves leave: whether it can be cancelled here */
-  stornierbar?: boolean;
-};
+export type Erinnerung = Offen["erinnerungen"][number];
+
+/** An absence as the server shows it to the caller: one's own, or a request waiting for a decision */
+export type Abwesenheit = EigeneAbwesenheit | OffenerAntrag;
+
+/** One's own absence; the deadline of a certificate for whoever may see health data */
+export type EigeneAbwesenheit = Liste["abwesenheiten"][number];
+
+/** A request waiting for a decision, with whose it is and the days of leave it takes */
+export type OffenerAntrag = Offen["antraege"][number];
 
 /** GET /api/v1/arbeitszeit/abwesenheiten/team: the calendar of a site (S-402) */
-export type Team = {
-  von: Tag;
-  bis: Tag;
-  standortId: string | null;
-  /** the holidays of the site in the span, by name (S-105) */
-  feiertage: { tag: Tag; name: string }[];
-  abwesenheiten: TeamEintrag[];
-};
+export type Team = Daten<typeof ressourcen.abwesenheitenTeam>;
 
-export type GeplanteSchicht = { schichtId: string; tag: Tag; bezeichnung: string };
+export type TeamEintrag = Team["abwesenheiten"][number];
+
+/** A request's answer: the days of leave it takes and the own shifts in its span */
+export type Beantragt = RoutenAntwort<typeof abwesenheitRouten, "/antrag", "$post">;
+
+export type GeplanteSchicht = Beantragt["eigeneSchichten"][number];
 
 export const ANTRAGSARTEN = [
   "urlaub",

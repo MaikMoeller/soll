@@ -1,13 +1,11 @@
 import type { Stempelart } from "@soll/arbeitszeit";
 import { For } from "solid-js";
+import type { Daten, ressourcen } from "../abfragen/schluessel.ts";
 import { m } from "../paraglide/messages.js";
 import { ART_NAMEN, zeitpunktText } from "../zeiten/text.ts";
 
 /** What the server kept of a terminal's offline queue (GET /api/v1/terminal/geraete, S-803) */
-export type OfflineStand = {
-  luecken: { von: number; bis: number }[];
-  abgelehnt: { nummer: number; grund: string; art: string; geraetZeitpunkt: number }[];
-};
+type OfflineStand = Daten<typeof ressourcen.terminalGeraete>["terminals"][number]["offline"];
 
 const GRUENDE: Record<string, () => string> = {
   ausweis_unbekannt: () => m.terminal_grund_ausweis_unbekannt(),
@@ -22,16 +20,16 @@ const GRUENDE: Record<string, () => string> = {
  * never arrived) and every entry the server refused, with its reason, so the owner can ask and add
  * a stamp by hand with a reason (docs/plan.md, "Warteschlange am Terminal")
  */
-export const TerminalOffline = (props: { stand: OfflineStand | undefined }) => (
+export const TerminalOffline = (props: { stand: OfflineStand }) => (
   <>
-    <For each={props.stand?.luecken ?? []}>
+    <For each={props.stand.luecken}>
       {(luecke) => (
         <span class="text-danger">
           {m.terminal_offline_luecke({ first: luecke.von, last: luecke.bis })}
         </span>
       )}
     </For>
-    <For each={props.stand?.abgelehnt ?? []}>
+    <For each={props.stand.abgelehnt}>
       {(eintrag) => (
         <span class="text-danger">
           {m.terminal_offline_abgelehnt({

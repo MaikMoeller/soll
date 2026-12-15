@@ -2,8 +2,7 @@ import { createMemo, createSignal, onSettled } from "solid-js";
 import { abfrage, aenderung, daten } from "../abfragen/abfrage.ts";
 import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
 import { type Antwort, api } from "../api.ts";
-import type { Kunde, Projekt, Taetigkeit } from "../projekte/typen.ts";
-import type { StoppuhrTag, Wahl } from "./typen.ts";
+import type { Wahl } from "./typen.ts";
 
 const PZ = "/api/v1/projektzeit";
 
@@ -19,10 +18,10 @@ const BUCHUNG_AENDERT = [alle(PFAD.stoppuhr), alle(PFAD.projekte)];
  * server's to count the running booking on. Read under `<Loading>`.
  */
 export const stoppuhrQuelle = (tag: () => string | undefined) => {
-  const stand = abfrage<StoppuhrTag>(() => ressourcen.stoppuhr({ tag: tag() }));
-  const projekte = abfrage<{ projekte: Projekt[] }>(ressourcen.projekte);
-  const kunden = abfrage<{ kunden: Kunde[] }>(ressourcen.kunden);
-  const taetigkeiten = abfrage<{ taetigkeiten: Taetigkeit[] }>(ressourcen.taetigkeiten);
+  const stand = abfrage(() => ressourcen.stoppuhr({ tag: tag() }));
+  const projekte = abfrage(ressourcen.projekte);
+  const kunden = abfrage(ressourcen.kunden);
+  const taetigkeiten = abfrage(ressourcen.taetigkeiten);
   const [jetzt, setJetzt] = createSignal(Date.now());
   const ansicht = createMemo(() => daten(stand.data) ?? null);
   const abstand = createMemo(() => {

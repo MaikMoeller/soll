@@ -1,5 +1,5 @@
 import { type QueryClient, skipToken, useMutation, useQuery } from "@tanstack/solid-query";
-import { type Antwort, api } from "../api.ts";
+import { type Antwort, anfrage } from "../api.ts";
 import type { Ressource, Schluessel } from "./schluessel.ts";
 
 /**
@@ -27,14 +27,14 @@ export const behalten = <T>(neu: Antwort<T>, vorher: Abgefragt<T> | undefined): 
  * keeps the data last loaded through a failed load again. Without a resource (nothing chosen yet)
  * nothing is asked; such a read waits, so it belongs behind a `Show`.
  */
-export const abfrage = <T>(ressource: () => Ressource | null) =>
+export const abfrage = <T>(ressource: () => Ressource<T> | null) =>
   useQuery(() => {
     const r = ressource();
     return {
       queryKey: r?.schluessel ?? ["-"],
       queryFn: r
         ? async ({ client, queryKey }: { client: QueryClient; queryKey: readonly unknown[] }) =>
-            behalten(await api<T>(r.pfad), client.getQueryData<Abgefragt<T>>(queryKey))
+            behalten(await anfrage(r), client.getQueryData<Abgefragt<T>>(queryKey))
         : skipToken,
     };
   });
@@ -82,17 +82,16 @@ export const schreiben = (
 /**
  * Changes a list in the cache at once. A write's own answer belongs on the list even while an
  * earlier load (read before the write) is still on its way: the invalidation that follows drops
- * that load and asks again.
+ * that load and asks again. `aendern` gets the data loaded so far, or nothing.
  */
-export const listeAendern = <E>(
+export const listeAendern = <T>(
   client: QueryClient,
-  ressource: Ressource,
-  feld: string,
-  aendern: (liste: E[]) => E[],
+  ressource: Ressource<T>,
+  aendern: (vorher: T | undefined) => T,
 ): void => {
-  client.setQueryData<Abgefragt<Record<string, E[]>>>(ressource.schluessel, (alt) => ({
+  client.setQueryData<Abgefragt<T>>(ressource.schluessel, (alt) => ({
     ok: true,
     status: 200,
-    daten: { [feld]: aendern((alt === undefined ? undefined : daten(alt)?.[feld]) ?? []) },
+    daten: aendern(alt === undefined ? undefined : daten(alt)),
   }));
 };

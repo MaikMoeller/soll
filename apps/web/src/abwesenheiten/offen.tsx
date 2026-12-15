@@ -1,20 +1,21 @@
 import { Badge, Button, Icon } from "@soll/ui";
 import { Check } from "lucide";
 import { createSignal, createUniqueId, For, Loading, Show } from "solid-js";
+import type { abwesenheitRouten } from "../../../server/src/routes/abwesenheiten.ts";
 import { abfrage, daten } from "../abfragen/abfrage.ts";
 import { ressourcen } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
+import { api, route } from "../api.ts";
 import { GrundDialog } from "../monat/dialoge.tsx";
 import { m } from "../paraglide/messages.js";
 import { Fehler } from "../rahmen/karte.tsx";
 import { Karte } from "./karte.tsx";
 import { ABWESENHEIT_AENDERT, type AbwesenheitQuelle, BASIS } from "./quelle.ts";
 import { ART, FEHLER, tageText, tagText, zeitraumText } from "./text.ts";
-import type { Abwesenheit, Liste, Offen as OffeneListe } from "./typen.ts";
+import type { Abwesenheit, Liste, OffenerAntrag } from "./typen.ts";
 
 /** Refusing or cancelling needs a reason the person sees (BAULISTE.md S-401) */
 export const GrundFuer = (props: {
-  a: Abwesenheit & { name?: string };
+  a: Pick<Abwesenheit, "abwesenheitId"> & { name?: string };
   aktion: "ablehnen" | "stornieren";
   onSchliessen: () => void;
   onGespeichert: () => void;
@@ -24,7 +25,9 @@ export const GrundFuer = (props: {
     text={m.abw_grund_text({ name: props.a.name ?? "" })}
     knopf={props.aktion === "ablehnen" ? m.abw_ablehnen() : m.abw_stornieren()}
     anfrage={(_, grund) => ({
-      pfad: `${BASIS}/${props.a.abwesenheitId}/${props.aktion}`,
+      ziel: route<typeof abwesenheitRouten, `/:id/${typeof props.aktion}`, "$post">(
+        `${BASIS}/${props.a.abwesenheitId}/${props.aktion}`,
+      ),
       body: { grund },
     })}
     fehlerText={FEHLER}
@@ -34,7 +37,7 @@ export const GrundFuer = (props: {
   />
 );
 
-const Antrag = (props: { a: Abwesenheit; quelle: AbwesenheitQuelle }) => {
+const Antrag = (props: { a: OffenerAntrag; quelle: AbwesenheitQuelle }) => {
   const [ablehnen, setAblehnen] = createSignal(false);
   return (
     <li class="flex flex-wrap items-center justify-between gap-2 border-border border-t py-2.5 first:border-t-0">
@@ -74,7 +77,7 @@ const Antrag = (props: { a: Abwesenheit; quelle: AbwesenheitQuelle }) => {
 /** Requests waiting for owner or planner, and certificates the business should fetch (R-27) */
 const OffeneKarten = (props: { quelle: AbwesenheitQuelle; rechte: Liste["rechte"] }) => {
   const offenId = createUniqueId();
-  const offen = abfrage<OffeneListe>(ressourcen.abwesenheitenOffen);
+  const offen = abfrage(ressourcen.abwesenheitenOffen);
   const stand = () => daten(offen.data);
   const antraege = () => stand()?.antraege ?? [];
   return (

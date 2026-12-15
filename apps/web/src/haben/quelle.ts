@@ -1,12 +1,9 @@
+import type { habenRouten } from "../../../server/src/routes/haben.ts";
 import { abfrage, aenderung, daten } from "../abfragen/abfrage.ts";
 import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
+import { anfrage, api, route } from "../api.ts";
 import type {
-  HabenKontakt,
-  HabenZugang,
-  UebergabeListe,
   UebergabeWahl,
-  UebergabeZeile,
 } from "./typen.ts";
 
 /** At most this many bookings per transfer (the server's limit: Haben takes 120 calls a minute) */
@@ -14,7 +11,7 @@ export const HOECHSTENS = 100;
 
 /** The access (a query) */
 export const habenQuelle = () => {
-  const zugang = abfrage<{ zugang: HabenZugang | null }>(ressourcen.habenZugang);
+  const zugang = abfrage(ressourcen.habenZugang);
   return {
     zugang: () => daten(zugang.data)?.zugang ?? null,
     zugangFehler: () => !zugang.data.ok,
@@ -23,7 +20,7 @@ export const habenQuelle = () => {
 
 /** The contacts in Haben; each load asks Haben, so only asked while the access is shown kept */
 export const kontakteQuelle = () => {
-  const kontakte = abfrage<{ kontakte: HabenKontakt[] }>(ressourcen.habenKontakte);
+  const kontakte = abfrage(ressourcen.habenKontakte);
   return {
     kontakte: () => daten(kontakte.data)?.kontakte ?? [],
     /** why the contacts could not be read: Soll's code for Haben's failure, or "" */
@@ -33,7 +30,7 @@ export const kontakteQuelle = () => {
 
 /** The bookings of the chosen order and span with their state towards Haben */
 export const uebergabeQuelle = (wahl: () => UebergabeWahl | null) => {
-  const liste = abfrage<UebergabeListe>(() => {
+  const liste = abfrage(() => {
     const gewaehlt = wahl();
     return gewaehlt ? ressourcen.habenBuchungen(gewaehlt) : null;
   });
@@ -46,21 +43,25 @@ export const uebergabeQuelle = (wahl: () => UebergabeWahl | null) => {
 const ZUGANG_AENDERT = [alle(PFAD.habenZugang), alle(PFAD.habenKontakte)];
 
 export const zugangSpeichern = () =>
-  aenderung<{ adresse: string; token?: string }, { zugang: HabenZugang }>(
-    (body) => api(PFAD.habenZugang, { method: "PUT", body }),
+  aenderung(
+    (body: { adresse: string; token?: string }) =>
+      anfrage(route<typeof habenRouten, "/zugang", "$put">(PFAD.habenZugang), {
+        method: "PUT",
+        body,
+      }),
     () => ZUGANG_AENDERT,
   );
 
 export const zugangEntfernen = () =>
-  aenderung<void, null>(
+  aenderung(
     () => api(PFAD.habenZugang, { method: "DELETE" }),
     () => ZUGANG_AENDERT,
   );
 
 /** Links a contact with a customer, or takes it over as a new one; the customers load again */
 export const kontaktVerbinden = () =>
-  aenderung<{ kontaktId: string; kundeId: string }, unknown>(
-    ({ kontaktId, kundeId }) =>
+  aenderung(
+    ({ kontaktId, kundeId }: { kontaktId: string; kundeId: string }) =>
       api(`${PFAD.habenKontakte}/${kontaktId}`, { body: kundeId ? { kundeId } : {} }),
     () => [alle(PFAD.habenKontakte), alle(PFAD.kunden), alle(PFAD.habenBuchungen)],
   );
@@ -70,8 +71,11 @@ export const kontaktVerbinden = () =>
  * days load again, also after a refusal (some may have been billed and wait for Haben)
  */
 export const uebergeben = () =>
-  aenderung<string[], { buchungen: Pick<UebergabeZeile, "buchungId" | "stand" | "fehler">[] }>(
-    (buchungIds) => api(PFAD.habenUebergabe, { body: { buchungIds } }),
+  aenderung(
+    (buchungIds: string[]) =>
+      anfrage(route<typeof habenRouten, "/uebergabe", "$post">(PFAD.habenUebergabe), {
+        body: { buchungIds },
+      }),
     () => [alle(PFAD.habenBuchungen), alle(PFAD.projekte), alle(PFAD.stoppuhr)],
     { immer: true },
   );

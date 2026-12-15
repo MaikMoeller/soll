@@ -1,9 +1,10 @@
 import { jahrVon } from "@soll/arbeitszeit";
 import { Button, DatePicker, Dialog } from "@soll/ui";
 import { createSignal, createUniqueId, For, Show } from "solid-js";
+import type { kontenRouten } from "../../../server/src/routes/konten.ts";
 import { aenderung } from "../abfragen/abfrage.ts";
 import { alle, PFAD } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
+import { api, route } from "../api.ts";
 import { feld } from "../einrichtung/stil.ts";
 import { GrundDialog } from "../monat/dialoge.tsx";
 import { m } from "../paraglide/messages.js";
@@ -15,8 +16,11 @@ import type { Anpassungsart, Konten } from "./typen.ts";
 /** A step on the accounts changes them, and nothing else */
 const KONTEN_AENDERT = [alle(PFAD.konten)];
 
-const pfad = (k: Konten, was: "hinweise" | "anpassungen") =>
-  `${PFAD.konten}/${encodeURIComponent(k.nutzerId)}/${was}`;
+const pfad = <Was extends "hinweise" | "anpassungen">(k: Konten, was: Was) =>
+  `${PFAD.konten}/${encodeURIComponent(k.nutzerId)}/${was}` as const;
+
+const anpassung = (k: Konten) =>
+  route<typeof kontenRouten, "/:nutzerId/anpassungen", "$post">(pfad(k, "anpassungen"));
 
 /**
  * The day the owner told the person which leave is open and when it expires (§ 7 Abs. 3 BUrlG,
@@ -96,14 +100,14 @@ const anfrageAus = (k: Konten, daten: FormData, grund: string) => {
     const minuten = minutenAus(wert);
     if (minuten === null) return null;
     return {
-      pfad: pfad(k, "anpassungen"),
+      ziel: anpassung(k),
       body: { art, monat: daten.get("monat"), minuten, grund },
     };
   }
   const halbtage = halbtageAus(wert);
   if (halbtage === null) return null;
   const wann = mitMonat(art) ? { monat: daten.get("monat") } : { jahr: Number(daten.get("jahr")) };
-  return { pfad: pfad(k, "anpassungen"), body: { art, ...wann, halbtage, grund } };
+  return { ziel: anpassung(k), body: { art, ...wann, halbtage, grund } };
 };
 
 /** The fields of a change: what, when (month or year), how much */

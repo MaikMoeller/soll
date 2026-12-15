@@ -1,4 +1,4 @@
-import { api } from "../api.ts";
+import { anfrage, type Route } from "../api.ts";
 import type { GemerkterTag } from "../offline/ablage.ts";
 import type { Stempel, TagAnsicht } from "./typen.ts";
 
@@ -26,11 +26,11 @@ export type Geladen = {
  * names the error.
  */
 export const tagHolen = async (
-  pfad: string,
+  ziel: Route<TagAnsicht>,
   offline: Offline | undefined,
   vorher: Geladen | undefined,
 ): Promise<Geladen> => {
-  const antwort = await api<TagAnsicht>(pfad);
+  const antwort = await anfrage(ziel);
   if (antwort.ok) {
     const abstand = antwort.daten.jetzt - Date.now();
     void offline?.merken({ ansicht: antwort.daten, abstand }).catch(() => undefined);

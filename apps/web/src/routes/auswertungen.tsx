@@ -4,7 +4,6 @@ import { abfrage } from "../abfragen/abfrage.ts";
 import { ressourcen } from "../abfragen/schluessel.ts";
 import { AuslastungBereich, jePersonAn, verwaltet } from "../auslastung/auslastung.tsx";
 import { DatevExport } from "../datev/export.tsx";
-import type { DatevAnsicht } from "../datev/typen.ts";
 import { m } from "../paraglide/messages.js";
 import { Leer, Seite } from "../rahmen/seite.tsx";
 import { aktuelleModule } from "../sitzung/sitzung.ts";
@@ -17,7 +16,7 @@ const mitAuslastung = () => aktuelleModule().projektzeit && (verwaltet() || jePe
  * for owner and payroll (S-308); the server refuses each to whoever may not see it
  */
 const Auswertungen = () => {
-  const datev = abfrage<DatevAnsicht>(ressourcen.datev);
+  const datev = abfrage(ressourcen.datev);
   return (
     <Seite titel={m.nav_auswertungen()}>
       <div class="grid grid-cols-1 gap-5 xl:grid-cols-12 xl:items-stretch">

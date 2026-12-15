@@ -1,7 +1,10 @@
 import { type Tag, uhrzeitenVon } from "@soll/arbeitszeit";
+import type { dienstplanRouten } from "../../../server/src/routes/dienstplan.ts";
 import { alle, PFAD } from "../abfragen/schluessel.ts";
-import { type Antwort, api } from "../api.ts";
+import { type Antwort, anfrage, api, route } from "../api.ts";
 import type { Schicht, Vorlage, Ziel } from "./typen.ts";
+
+const PLAN = "/api/v1/dienstplan";
 
 /** What a shift is planned with: a day and times on the Berlin clock (POST /schichten) */
 export type SchichtEingabe = {
@@ -26,13 +29,20 @@ export const PLAN_AENDERT = [
 ];
 
 export const schichtAnlegen = (eingabe: SchichtEingabe) =>
-  api<Schicht>("/api/v1/dienstplan/schichten", { body: eingabe });
+  anfrage(route<typeof dienstplanRouten, "/schichten", "$post">(`${PLAN}/schichten`), {
+    body: eingabe,
+  });
 
 export const schichtAendern = (schichtId: string, aenderung: Partial<SchichtEingabe>) =>
-  api<Schicht>(`/api/v1/dienstplan/schichten/${schichtId}`, { method: "PATCH", body: aenderung });
+  anfrage(
+    route<typeof dienstplanRouten, "/schichten/:schichtId", "$patch">(
+      `${PLAN}/schichten/${schichtId}`,
+    ),
+    { method: "PATCH", body: aenderung },
+  );
 
 export const schichtEntfernen = (schichtId: string) =>
-  api(`/api/v1/dienstplan/schichten/${schichtId}`, { method: "DELETE" });
+  api(`${PLAN}/schichten/${schichtId}`, { method: "DELETE" });
 
 /** Whether a shift dropped on a cell stays where it is (same day and person) */
 export const bleibt = (schicht: Schicht, ziel: Ziel): boolean =>
@@ -68,6 +78,9 @@ export const eingabeVon = (schicht: Schicht): SchichtEingabe => ({
 
 /** Publishes the drafts of the week around a day at a site (S-503) */
 export const wocheVeroeffentlichen = (standortId: string, tag: Tag) =>
-  api<{ anzahl: number; benachrichtigt: number }>("/api/v1/dienstplan/veroeffentlichen", {
-    body: { standortId, tag },
-  });
+  anfrage(
+    route<typeof dienstplanRouten, "/veroeffentlichen", "$post">(`${PLAN}/veroeffentlichen`),
+    {
+      body: { standortId, tag },
+    },
+  );

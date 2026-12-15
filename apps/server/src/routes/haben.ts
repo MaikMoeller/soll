@@ -15,7 +15,7 @@ import {
   zugangSetzen,
 } from "../modules/haben/index.ts";
 import { type Anfrage, recht } from "./kontext.ts";
-import { antwort, koerper, kontextVon, ungueltig } from "./projektzeit-gemeinsam.ts";
+import { abgelehnt, koerper, kontextVon, ungueltig } from "./projektzeit-gemeinsam.ts";
 
 export const zugangSchema = z
   .object({
@@ -58,7 +58,7 @@ const fehlerAntwort = (
     return c.json({ fehler: f.grund }, 409);
   if (f.grund === "kunde_ohne_haben" || f.grund === "kontakt_unbekannt" || f.grund === "zu_lang")
     return c.json({ fehler: f.grund }, 422);
-  return antwort(c, { ok: false, grund: f.grund as "unbekannt" });
+  return abgelehnt(c, f.grund as "unbekannt");
 };
 
 /**

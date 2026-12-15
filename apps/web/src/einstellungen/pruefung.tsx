@@ -2,7 +2,7 @@ import { BRANCHEN, type Branche } from "@soll/arbeitszeit";
 import { Button, DatePicker } from "@soll/ui";
 import { createMemo, createSignal, For, Loading, Show } from "solid-js";
 import { abfrage, aenderung, daten } from "../abfragen/abfrage.ts";
-import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
+import { alle, type Daten, PFAD, ressourcen } from "../abfragen/schluessel.ts";
 import { api } from "../api.ts";
 import { Feld } from "../dienstplan/felder.tsx";
 import { PLAN_AENDERT } from "../dienstplan/quelle.ts";
@@ -13,12 +13,7 @@ import { aktuellerBetrieb } from "../sitzung/sitzung.ts";
 import { istInhaber } from "../sitzung/ziel.ts";
 
 /** The settings the rules read (GET and PUT /api/v1/betrieb/pruefung, S-502) */
-type Einstellungen = {
-  branche: Branche | null;
-  sonntagsausnahme: number | null;
-  ausgleichszeitraum: "sechs_monate" | "24_wochen" | null;
-  ausgleichBeginn: string | null;
-};
+type Einstellungen = Daten<typeof ressourcen.pruefung>;
 
 const BRANCHEN_NAMEN: Record<Branche, () => string> = {
   krankenhaus_pflege: m.branche_krankenhaus_pflege,
@@ -72,7 +67,7 @@ export const PruefungEinstellungen = () => {
     return betrieb !== null && istInhaber(betrieb);
   });
   // only the owner changes them, so only the owner asks for them
-  const gespeichert = abfrage<Einstellungen>(() => (darf() ? ressourcen.pruefung() : null));
+  const gespeichert = abfrage(() => (darf() ? ressourcen.pruefung() : null));
   // the form starts from what is stored and is edited from there
   const [werte, setWerte] = createSignal<Einstellungen | null>(() =>
     darf() ? (daten(gespeichert.data) ?? null) : null,
@@ -81,7 +76,7 @@ export const PruefungEinstellungen = () => {
   const [status, setStatus] = createSignal("");
   // the settings change the findings in the plan
   const sichern = aenderung(
-    (neu: Einstellungen | null) => api<Einstellungen>(PFAD.pruefung, { method: "PUT", body: neu }),
+    (neu: Einstellungen | null) => api(PFAD.pruefung, { method: "PUT", body: neu }),
     () => [alle(PFAD.pruefung), ...PLAN_AENDERT],
   );
   const setze = (teil: Partial<Einstellungen>) => {

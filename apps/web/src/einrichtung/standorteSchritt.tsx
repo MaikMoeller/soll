@@ -2,27 +2,25 @@ import { LAENDER, type Land, REGIONEN, type Region } from "@soll/arbeitszeit";
 import { Button, Checkbox, Icon, Input } from "@soll/ui";
 import { Trash2 } from "lucide";
 import { createSignal, createUniqueId, For, Loading, Show } from "solid-js";
+import type { standortRouten } from "../../../server/src/routes/standorte.ts";
 import { abfrage, aenderung, daten, listeAendern } from "../abfragen/abfrage.ts";
-import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
-import { type Antwort, api } from "../api.ts";
+import { alle, type Daten, PFAD, ressourcen } from "../abfragen/schluessel.ts";
+import { type Antwort, anfrage, api, route } from "../api.ts";
 import { m } from "../paraglide/messages.js";
 import { Fehler } from "../rahmen/karte.tsx";
 import { Fuss, SchrittKopf } from "./geruest.tsx";
 import { LAND_NAMEN, REGION_NAMEN } from "./namen.ts";
 import { feld } from "./stil.ts";
 
-type Standort = {
-  standortId: string;
-  name: string;
-  adresse: string;
-  land: Land;
-  regionen: Region[];
-};
+type Standort = Daten<typeof ressourcen.standorte>["standorte"][number];
 
 const regionenVon = (land: string) =>
   (Object.keys(REGIONEN) as Region[]).filter((region) => REGIONEN[region] === land);
 
-type Eingabe = Omit<Standort, "standortId">;
+type Eingabe = { name: string; adresse: string; land: Land; regionen: Region[] };
+
+/** A new site; the server answers with it as it is stored */
+const STANDORT_NEU = route<typeof standortRouten, "/", "$post">(PFAD.standorte);
 
 /** What a change to the sites changes: the sites as loaded (here and in the plan) */
 const STANDORTE_AENDERT = [alle(PFAD.standorte)];
@@ -115,18 +113,17 @@ export const StandorteSchritt = (props: {
   zurueck?: (() => void) | undefined;
   weiter: () => void;
 }) => {
-  const standorteAbfrage = abfrage<{ standorte: Standort[] }>(ressourcen.standorte);
+  const standorteAbfrage = abfrage(ressourcen.standorte);
   const standorte = () => daten(standorteAbfrage.data)?.standorte ?? [];
   const [fehler, setFehler] = createSignal("");
   const anlegen = aenderung(
-    (eingabe: Eingabe) => api<Standort>("/api/v1/standorte", { body: eingabe }),
+    (eingabe: Eingabe) => anfrage(STANDORT_NEU, { body: eingabe }),
     () => STANDORTE_AENDERT,
     {
       eintragen: (client, _, neu) =>
-        listeAendern<Standort>(client, ressourcen.standorte(), "standorte", (liste) => [
-          ...liste,
-          neu,
-        ]),
+        listeAendern(client, ressourcen.standorte(), (vorher) => ({
+          standorte: [...(vorher?.standorte ?? []), neu],
+        })),
     },
   );
   const entfernen = aenderung(
@@ -134,9 +131,9 @@ export const StandorteSchritt = (props: {
     () => STANDORTE_AENDERT,
     {
       eintragen: (client, weg) =>
-        listeAendern<Standort>(client, ressourcen.standorte(), "standorte", (liste) =>
-          liste.filter((x) => x.standortId !== weg.standortId),
-        ),
+        listeAendern(client, ressourcen.standorte(), (vorher) => ({
+          standorte: (vorher?.standorte ?? []).filter((x) => x.standortId !== weg.standortId),
+        })),
     },
   );
   const arbeitet = () => anlegen.isPending;

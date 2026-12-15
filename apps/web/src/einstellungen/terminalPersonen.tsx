@@ -1,13 +1,14 @@
 import { Button, Dialog, Input, Table, Tbody, Td, Th, Thead, Tr } from "@soll/ui";
 import { createSignal, For, Loading, Show } from "solid-js";
+import type { terminalRouten } from "../../../server/src/routes/terminals.ts";
 import { abfrage, aenderung, daten } from "../abfragen/abfrage.ts";
-import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
+import { alle, type Daten, PFAD, ressourcen } from "../abfragen/schluessel.ts";
+import { anfrage, api, route } from "../api.ts";
 import { m } from "../paraglide/messages.js";
 import { Fehler } from "../rahmen/karte.tsx";
 import { AusweisDialog } from "./ausweis.tsx";
 
-type Person = { nutzerId: string; name: string; pin: boolean; ausweis: boolean };
+type Person = Daten<typeof ressourcen.terminalPersonen>["personen"][number];
 
 /** What a PIN or a QR code changes: the list of who stamps how */
 const AENDERT = () => [alle(PFAD.terminalPersonen)];
@@ -77,14 +78,17 @@ const PinDialog = (props: {
  * in the business, and the QR code, issued for printing, issued anew or revoked
  */
 export const TerminalPersonen = () => {
-  const abgefragt = abfrage<{ personen: Person[] }>(ressourcen.terminalPersonen);
+  const abgefragt = abfrage(ressourcen.terminalPersonen);
   const personen = () => daten(abgefragt.data)?.personen ?? [];
   const [pinFuer, setPinFuer] = createSignal<Person | null>(null);
   const [ausweis, setAusweis] = createSignal<{ name: string; wert: string } | null>(null);
   const [fehler, setFehler] = createSignal("");
-  const ausweisPfad = (person: Person) => `/api/v1/terminal/ausweise/${person.nutzerId}`;
+  const ausweisPfad = (person: Person) => `/api/v1/terminal/ausweise/${person.nutzerId}` as const;
   const ausstellung = aenderung(
-    (person: Person) => api<{ wert: string }>(ausweisPfad(person), { body: {} }),
+    (person: Person) =>
+      anfrage(route<typeof terminalRouten, "/ausweise/:nutzerId", "$post">(ausweisPfad(person)), {
+        body: {},
+      }),
     AENDERT,
   );
   const entzug = aenderung(

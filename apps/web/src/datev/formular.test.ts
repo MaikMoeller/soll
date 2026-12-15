@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { zuordnungAus } from "./formular.ts";
+import { type Zuordnung, zuordnungAus } from "./formular.ts";
 import { dateinameAus } from "./herunterladen.ts";
-import type { DatevAnsicht } from "./typen.ts";
 
-const ANSICHT: DatevAnsicht = {
-  beraterNr: null,
-  mandantenNr: null,
-  lohnarten: {},
+const ANSICHT: Zuordnung = {
   postenarten: ["stunden", "minijob", "sonntag_steuerfrei"],
   personen: [
     { nutzerId: "sandra", name: "Sandra", personalnummer: null },

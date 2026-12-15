@@ -1,17 +1,11 @@
-import type { Tag, Tagesstand } from "@soll/arbeitszeit";
+import type { RoutenAntwort } from "../../../server/src/routes/antworttyp.ts";
+import type { kioskRouten } from "../../../server/src/routes/kiosk.ts";
 
 /** What the tablet keeps of its pairing (POST /api/v1/kiosk/koppeln) */
-export type Kopplung = { token: string; terminalId: string; name: string; betrieb: string };
+export type Kopplung = RoutenAntwort<typeof kioskRouten, "/koppeln", "$post">;
 
-/** GET /api/v1/kiosk */
-export type KioskStand = {
-  terminalId: string;
-  name: string;
-  betrieb: string;
-  gesperrtBis: number | null;
-  /** the server's key the tablet encrypts each credential of its offline queue to (S-803) */
-  ausweisSchluessel?: { kty: string; crv: string; x: string; y: string };
-};
+/** GET /api/v1/kiosk, with the server's key the tablet encrypts its offline queue to (S-803) */
+export type KioskStand = RoutenAntwort<typeof kioskRouten, "/">;
 
 /**
  * What identifies a person: the PIN alone, the value of a QR code, a card's UID with the PIN, the
@@ -24,16 +18,14 @@ export type Ausweis =
   | { sun: { e: string; c: string } }
   | { beleg: string };
 
-/** A person recognised and their running day (POST /api/v1/kiosk/erkennen) */
-export type Erkannt = {
-  person: { nutzerId: string; name: string };
-  tag: { tag: Tag; jetzt: number; sollMinuten: number | null; stand: Tagesstand } | null;
-  /** after a SUN message: what to stamp with, as the message itself counts only once */
-  beleg?: string;
-};
+/**
+ * A person recognised and their running day (POST /api/v1/kiosk/erkennen); after a SUN message with
+ * the `beleg` to stamp with, as the message itself counts only once
+ */
+export type Erkannt = RoutenAntwort<typeof kioskRouten, "/erkennen", "$post">;
 
 /** POST /api/v1/kiosk/stempeln */
-export type Gestempelt = Erkannt & { stempel: { art: string; zeitpunkt: number } };
+export type Gestempelt = RoutenAntwort<typeof kioskRouten, "/stempeln", "$post">;
 
 /** Why the server did not recognise anyone: how many tries are left, or until when it is locked */
 export type Abgelehnt = { art: "unbekannt"; rest: number } | { art: "gesperrt"; bis: number };

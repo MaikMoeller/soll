@@ -1,7 +1,7 @@
 import { Button, Checkbox, DatePicker, Dialog } from "@soll/ui";
 import { createSignal, For, Loading, untrack } from "solid-js";
 import { abfrage, aenderung, daten } from "../abfragen/abfrage.ts";
-import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
+import { alle, type Daten, PFAD, ressourcen } from "../abfragen/schluessel.ts";
 import { api } from "../api.ts";
 import { feld } from "../einrichtung/stil.ts";
 import { m } from "../paraglide/messages.js";
@@ -11,12 +11,7 @@ import { PLAN_AENDERT } from "./quelle.ts";
 import type { Planperson } from "./typen.ts";
 
 /** What the rules need of a person (GET and PUT /api/v1/personen/:id/angaben, S-502) */
-type Angaben = {
-  geburtsdatum: string | null;
-  wechselschicht: boolean;
-  abruf: boolean;
-  mutterschutz: { von: string; bis: string | null }[];
-};
+type Angaben = Daten<typeof ressourcen.angaben>;
 
 const LEER: Angaben = { geburtsdatum: null, wechselschicht: false, abruf: false, mutterschutz: [] };
 
@@ -45,7 +40,7 @@ export const AngabenDialog = (props: {
 }) => {
   const [offen, setOffen] = createSignal(true);
   const [nutzerId, setNutzerId] = createSignal(untrack(() => props.personen[0]?.nutzerId ?? ""));
-  const geladen = abfrage<Angaben>(() => (nutzerId() ? ressourcen.angaben(nutzerId()) : null));
+  const geladen = abfrage(() => (nutzerId() ? ressourcen.angaben(nutzerId()) : null));
   // the form starts from what is stored for the person chosen and is edited from there
   const [angaben, setAngaben] = createSignal<Angaben>(() =>
     nutzerId() ? (daten(geladen.data) ?? LEER) : LEER,

@@ -2,13 +2,19 @@ import { Button, Icon } from "@soll/ui";
 import { createFileRoute } from "@tanstack/solid-router";
 import { CircleCheck, TriangleAlert } from "lucide";
 import { createSignal, createUniqueId, For, Show } from "solid-js";
-import { api } from "../api.ts";
+import type { pruefRouten } from "../../../server/src/routes/pruefen.ts";
+import type { Daten } from "../abfragen/schluessel.ts";
+import { anfrage, route } from "../api.ts";
 import { feld } from "../einrichtung/stil.ts";
 import { datumText, kurzerTag, monatText, tageText } from "../monat/text.ts";
-import type { Pruefung } from "../monat/typen.ts";
 import { saldoText } from "../monat/zeilen.ts";
 import { m } from "../paraglide/messages.js";
 import { Fehler, KartenSeite } from "../rahmen/karte.tsx";
+
+const PRUEFEN = route<typeof pruefRouten, "/", "$post">("/api/v1/pruefen");
+
+/** What the check of a Prüfwert found */
+type Pruefung = Daten<typeof PRUEFEN>;
 
 /** What an Abweichung says when it names no days: the chain or the closing itself changed */
 const ABWEICHUNG: Record<string, () => string> = {
@@ -115,7 +121,7 @@ const PruefSeite = () => {
   const absenden = async (event: SubmitEvent) => {
     event.preventDefault();
     const daten = new FormData(event.currentTarget as HTMLFormElement);
-    const antwort = await api<Pruefung>("/api/v1/pruefen", {
+    const antwort = await anfrage(PRUEFEN, {
       body: {
         betriebId: String(daten.get("betrieb") ?? "").trim(),
         pruefwert: String(daten.get("pruefwert") ?? "").trim(),

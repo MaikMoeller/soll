@@ -1,7 +1,6 @@
 import { abfrage, daten, schreiben } from "../abfragen/abfrage.ts";
 import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
 import { type Antwort, api } from "../api.ts";
-import type { Kunde, Person, Projekt, Satz, Taetigkeit } from "./typen.ts";
 
 const PZ = "/api/v1/projektzeit";
 
@@ -20,13 +19,11 @@ const PROJEKTE_AENDERT = [
  * others, so they are not asked for.
  */
 export const projektQuelle = (verwalten: boolean) => {
-  const kunden = abfrage<{ kunden: Kunde[] }>(ressourcen.kunden);
-  const projekte = abfrage<{ projekte: Projekt[] }>(ressourcen.projekte);
-  const taetigkeiten = abfrage<{ taetigkeiten: Taetigkeit[] }>(ressourcen.taetigkeiten);
-  const saetze = abfrage<{ saetze: Satz[] }>(() => (verwalten ? ressourcen.saetze() : null));
-  const personen = abfrage<{ personen: Person[] }>(() =>
-    verwalten ? ressourcen.satzPersonen() : null,
-  );
+  const kunden = abfrage(ressourcen.kunden);
+  const projekte = abfrage(ressourcen.projekte);
+  const taetigkeiten = abfrage(ressourcen.taetigkeiten);
+  const saetze = abfrage(() => (verwalten ? ressourcen.saetze() : null));
+  const personen = abfrage(() => (verwalten ? ressourcen.satzPersonen() : null));
   const nurVerwalten = <T>(lesen: () => T[] | undefined): T[] => (verwalten ? (lesen() ?? []) : []);
   return {
     kunden: () => daten(kunden.data)?.kunden ?? [],

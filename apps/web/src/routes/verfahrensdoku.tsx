@@ -9,7 +9,6 @@ import { aktuellerBetrieb } from "../sitzung/sitzung.ts";
 import { istInhaber } from "../sitzung/ziel.ts";
 import { AngabenFormular } from "../verfahrensdoku/angaben.tsx";
 import { DokumentAnsicht, DokumentKopf } from "../verfahrensdoku/dokument.tsx";
-import type { VerfahrensdokuAnsicht } from "../verfahrensdoku/typen.ts";
 
 /**
  * The Verfahrensdokumentation of the business (S-902): its state and downloads, the statements only
@@ -17,7 +16,7 @@ import type { VerfahrensdokuAnsicht } from "../verfahrensdoku/typen.ts";
  * server refuses everyone else.
  */
 const Inhalt = () => {
-  const abgefragt = abfrage<VerfahrensdokuAnsicht>(ressourcen.verfahrensdoku);
+  const abgefragt = abfrage(ressourcen.verfahrensdoku);
   const ansicht = () => daten(abgefragt.data);
   const fehler = () => {
     const antwort = abgefragt.data;

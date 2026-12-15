@@ -118,10 +118,7 @@ const MonatSeite = () => {
   const ansicht = () => daten(q.ansicht.data);
   const abschliessen = (a: MonatAnsicht) => {
     if (!a.bestaetigung?.gueltig) return setDialog("ohne");
-    void q.schritt("/api/v1/arbeitszeit/monat/abschliessen", {
-      monat: a.monat,
-      nutzerId: a.nutzerId,
-    });
+    void q.schritt({ art: "abschliessen", body: { monat: a.monat, nutzerId: a.nutzerId } });
   };
   return (
     <Seite
@@ -158,7 +155,7 @@ const MonatSeite = () => {
                   ansicht={a()}
                   abfrage={q.abfrage()}
                   onBestaetigen={() =>
-                    void q.schritt("/api/v1/arbeitszeit/monat/bestaetigen", { monat: a().monat })
+                    void q.schritt({ art: "bestaetigen", body: { monat: a().monat } })
                   }
                   onAbschliessen={() => abschliessen(a())}
                   onGegeneintrag={() => setDialog("gegeneintrag")}

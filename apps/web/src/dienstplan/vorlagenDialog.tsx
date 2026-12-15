@@ -9,7 +9,8 @@ import { TextFeld, ZahlFeld, ZeitFeld } from "./felder.tsx";
 import { minutenSpanne } from "./text.ts";
 import type { Vorlage } from "./typen.ts";
 
-type Entwurf = Omit<Vorlage, "vorlageId" | "standortId">;
+/** A template as typed into the form */
+type Entwurf = Pick<Vorlage, "name" | "beginnMinute" | "endeMinute" | "pauseMinuten" | "rolle">;
 
 const LEER: Entwurf = {
   name: "",

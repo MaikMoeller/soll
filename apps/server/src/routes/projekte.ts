@@ -72,6 +72,12 @@ const ohneGeld = ({ budgetCent: _cent, budget, ...projekt }: ReturnType<typeof m
   budget: budget.filter((zeile) => zeile.art === "minuten"),
 });
 
+/**
+ * An order in the list: its budget in euros only for whoever keeps the orders. Named, so the type
+ * of the answer keeps `budgetCent` (a union of both lists would drop it for the web)
+ */
+type Gelistet = ReturnType<typeof ohneGeld> & { budgetCent?: number | null };
+
 /** The orders of the caller's business, below /api/v1/projektzeit (S-601) */
 export const projektRouten = (db: Db, schreibDb: SchreibDb, jetzt: () => number) =>
   new Hono<Anfrage>()
@@ -81,7 +87,8 @@ export const projektRouten = (db: Db, schreibDb: SchreibDb, jetzt: () => number)
         mitBudget(projekt, verbrauch.get(projekt.projektId)),
       );
       const geld = darf(c.get("rolle"), "projekte:verwalten");
-      return c.json({ projekte: geld ? projekte : projekte.map(ohneGeld) });
+      const liste: Gelistet[] = geld ? projekte : projekte.map(ohneGeld);
+      return c.json({ projekte: liste });
     })
     .post("/", recht("projekte:verwalten"), async (c) => {
       const eingabe = neuSchema.safeParse(await koerper(c));

@@ -1,4 +1,6 @@
-import { type Antwort, api } from "../api.ts";
+import type { kioskRouten } from "../../../server/src/routes/kiosk.ts";
+import { PFAD } from "../abfragen/schluessel.ts";
+import { type Antwort, anfrage, type Route, route } from "../api.ts";
 import { mitFrist } from "./frist.ts";
 import type { Kopplung } from "./typen.ts";
 
@@ -31,13 +33,25 @@ export const kopplungVergessen = (s: Storage | null): void => {
   s?.removeItem(SCHLUESSEL);
 };
 
+/** The routes of the kiosk's API the tablet calls online */
+export const KIOSK = {
+  stand: route<typeof kioskRouten, "/">(PFAD.kiosk),
+  koppeln: route<typeof kioskRouten, "/koppeln", "$post">(`${PFAD.kiosk}/koppeln`),
+  erkennen: route<typeof kioskRouten, "/erkennen", "$post">(`${PFAD.kiosk}/erkennen`),
+  stempeln: route<typeof kioskRouten, "/stempeln", "$post">(`${PFAD.kiosk}/stempeln`),
+};
+
 /**
  * A call of the kiosk's API with the device token, the only credential the tablet holds; a server
  * that does not answer within FRIST_MS counts as no network (S-803)
  */
-export const kioskAnfrage = <T>(token: string, pfad: string, body?: unknown): Promise<Antwort<T>> =>
+export const kioskAnfrage = <T>(
+  token: string,
+  ziel: Route<T>,
+  body?: unknown,
+): Promise<Antwort<T>> =>
   mitFrist(
-    api<T>(`/api/v1/kiosk${pfad}`, {
+    anfrage(ziel, {
       ...(body === undefined ? {} : { body }),
       headers: { authorization: `Bearer ${token}` },
     }),

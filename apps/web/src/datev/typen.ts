@@ -1,16 +1,10 @@
-import { PFAD as PFADE } from "../abfragen/schluessel.ts";
+import { type Daten, PFAD as PFADE, type ressourcen } from "../abfragen/schluessel.ts";
 
 /** The DATEV payroll export as the server gives it (S-308, apps/server/src/routes/datev.ts) */
 
-export type DatevPerson = { nutzerId: string; name: string; personalnummer: string | null };
+export type DatevAnsicht = Daten<typeof ressourcen.datev>;
 
-export type DatevAnsicht = {
-  beraterNr: string | null;
-  mandantenNr: string | null;
-  lohnarten: Record<string, string>;
-  postenarten: string[];
-  personen: DatevPerson[];
-};
+export type DatevPerson = DatevAnsicht["personen"][number];
 
 /** What keeps the export from being written, as `datevExport` names it */
 export type Fehlend = {

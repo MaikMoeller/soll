@@ -4,7 +4,6 @@ import { Loading, Show } from "solid-js";
 import { abfrage, daten } from "../abfragen/abfrage.ts";
 import { ressourcen } from "../abfragen/schluessel.ts";
 import { Plan } from "../dienstplan/plan.tsx";
-import type { Standort } from "../dienstplan/typen.ts";
 import { m } from "../paraglide/messages.js";
 import { Leer, Seite } from "../rahmen/seite.tsx";
 
@@ -14,7 +13,7 @@ import { Leer, Seite } from "../rahmen/seite.tsx";
  * is published (S-503). On a phone one day at a time.
  */
 const Dienstplan = () => {
-  const standorte = abfrage<{ standorte: Standort[] }>(ressourcen.standorte);
+  const standorte = abfrage(ressourcen.standorte);
   const liste = () => daten(standorte.data)?.standorte ?? [];
   const suche = Route.useSearch();
   return (

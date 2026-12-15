@@ -3,7 +3,7 @@ import { Button, Icon } from "@soll/ui";
 import { ChevronLeft, ChevronRight } from "lucide";
 import { createSignal, createUniqueId, For, Loading, Show } from "solid-js";
 import { abfrage, daten } from "../abfragen/abfrage.ts";
-import { ressourcen } from "../abfragen/schluessel.ts";
+import { type Daten, ressourcen } from "../abfragen/schluessel.ts";
 import { feld } from "../einrichtung/stil.ts";
 import { m } from "../paraglide/messages.js";
 import { Fehler } from "../rahmen/karte.tsx";
@@ -12,17 +12,9 @@ import { Karte } from "./karte.tsx";
 import { GrundFuer } from "./offen.tsx";
 import { teamZeitraum } from "./quelle.ts";
 import { ART, tagText, zeitraumText } from "./text.ts";
-import type { Abwesenheit, Team as TeamDaten, TeamEintrag } from "./typen.ts";
+import type { TeamEintrag } from "./typen.ts";
 
-type Standort = { standortId: string; name: string };
-
-const alsAbwesenheit = (e: TeamEintrag): Abwesenheit & { name: string } => ({
-  ...e,
-  status: "genehmigt",
-  kind: null,
-  bescheinigung: null,
-  grund: null,
-});
+type Standort = Daten<typeof ressourcen.standorte>["standorte"][number];
 
 /** Four weeks back and forth from the first day shown */
 const verschoben = (von: Tag, wochen: number): Tag =>
@@ -110,7 +102,7 @@ const Kalender = (props: {
   const [gewaehlt, setGewaehlt] = createSignal<string | undefined>(undefined);
   const standortId = () => gewaehlt() ?? props.standorte[0]?.standortId;
   const zeitraum = () => teamZeitraum(von() ?? props.heute);
-  const team = abfrage<TeamDaten>(() =>
+  const team = abfrage(() =>
     ressourcen.abwesenheitenTeam({ ...zeitraum(), standortId: standortId() }),
   );
   const stand = () => daten(team.data);
@@ -159,7 +151,7 @@ const Kalender = (props: {
  */
 export const Team = (props: { heute: string; onGespeichert: () => void }) => {
   const [storno, setStorno] = createSignal<TeamEintrag | null>(null);
-  const standorte = abfrage<{ standorte: Standort[] }>(ressourcen.standorte);
+  const standorte = abfrage(ressourcen.standorte);
   return (
     <Karte titel={m.abw_team_titel()}>
       <Loading>
@@ -177,7 +169,7 @@ export const Team = (props: { heute: string; onGespeichert: () => void }) => {
       <Show when={storno()}>
         {(e) => (
           <GrundFuer
-            a={alsAbwesenheit(e())}
+            a={e()}
             aktion="stornieren"
             onGespeichert={props.onGespeichert}
             onSchliessen={() => setStorno(null)}

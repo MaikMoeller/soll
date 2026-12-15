@@ -1,53 +1,20 @@
-import type { Tag } from "@soll/arbeitszeit";
-import { alle, PFAD } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
+import type { dienstplanRouten } from "../../../server/src/routes/dienstplan.ts";
+import { alle, type Daten, PFAD, type ressourcen } from "../abfragen/schluessel.ts";
+import { anfrage, api, route } from "../api.ts";
 import { PLAN_AENDERT } from "./quelle.ts";
-import type { PlanBefund } from "./typen.ts";
 
 /*
  * The shift swap in the app (S-504): what GET /api/v1/dienstplan/tausch returns, the calls of each
  * step and which steps a person has on a swap, as pure functions
  */
 
-export type TauschStatus =
-  | "offen"
-  | "uebernommen"
-  | "freigegeben"
-  | "abgelehnt"
-  | "zurueckgezogen"
-  | "hinfaellig";
+export type Tauschbuch = Daten<typeof ressourcen.tausch>;
 
-type Person = { nutzerId: string; name: string };
+export type TauschAnsicht = Tauschbuch["tausche"][number];
 
-export type Schichtkopf = {
-  schichtId: string;
-  standortId: string;
-  tag: Tag;
-  beginn: number;
-  ende: number;
-  pauseMinuten: number;
-  rolle: string;
-};
+export type TauschStatus = TauschAnsicht["status"];
 
-export type TauschAnsicht = {
-  tauschId: string;
-  status: TauschStatus;
-  schicht: Schichtkopf;
-  anbieter: Person;
-  an: Person | null;
-  uebernehmer: Person | null;
-  grund: string | null;
-  angebotenAm: number;
-  /** the findings for whoever took it; only for whoever plans */
-  befunde: PlanBefund[] | null;
-};
-
-export type Tauschbuch = {
-  tausche: TauschAnsicht[];
-  anbietbar: Schichtkopf[];
-  kollegen: Person[];
-  ohneFreigabe: boolean;
-};
+export type Schichtkopf = Tauschbuch["anbietbar"][number];
 
 /** A swap changes the swaps and, once approved, the weeks of the plan */
 export const TAUSCH_AENDERT = [alle(PFAD.tausch), ...PLAN_AENDERT];
@@ -55,7 +22,9 @@ export const TAUSCH_AENDERT = [alle(PFAD.tausch), ...PLAN_AENDERT];
 const PFAD_TAUSCH = PFAD.tausch;
 
 export const tauschAnbieten = (schichtId: string, anNutzerId: string | null) =>
-  api<TauschAnsicht>(PFAD_TAUSCH, { body: { schichtId, anNutzerId } });
+  anfrage(route<typeof dienstplanRouten, "/tausch", "$post">(PFAD_TAUSCH), {
+    body: { schichtId, anNutzerId },
+  });
 
 export const tauschSchritt = (tauschId: string, schritt: "uebernehmen" | "freigeben") =>
   api(`${PFAD_TAUSCH}/${encodeURIComponent(tauschId)}/${schritt}`, { body: {} });

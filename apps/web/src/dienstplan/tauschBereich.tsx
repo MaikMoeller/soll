@@ -12,7 +12,6 @@ import {
   aktionenFuer,
   TAUSCH_AENDERT,
   type TauschAnsicht,
-  type Tauschbuch,
   tauschAblehnen,
   tauschAnbieten,
   tauschregelSetzen,
@@ -106,7 +105,7 @@ const OhneFreigabe = (props: { wert: boolean; onWert: (wert: boolean) => void })
  * to approve or refuse; for the owner whether a swap needs approval
  */
 export const TauschBereich = (props: { ich: Ich; inhaber: boolean }) => {
-  const buch = abfrage<Tauschbuch>(() => ressourcen.tausch());
+  const buch = abfrage(() => ressourcen.tausch());
   const geladen = () => daten(buch.data);
   const [anbieten, setAnbieten] = createSignal(false);
   const [abzulehnen, setAbzulehnen] = createSignal<TauschAnsicht | null>(null);

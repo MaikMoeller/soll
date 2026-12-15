@@ -10,14 +10,14 @@ import { BudgetVerbrauch } from "./budgetStand.tsx";
 import { FarbPunkt, FarbWahl } from "./farbe.tsx";
 import { type ProjektQuelle, zeilenAktionen } from "./quelle.ts";
 import { Aktionen, LeerText, NeuFormular, Stand } from "./teile.tsx";
-import type { Projekt } from "./typen.ts";
+import { budgetCentVon, type Projekt } from "./typen.ts";
 import { fehlerText } from "./werte.ts";
 
 /** The budget of an order in hours and (for whoever keeps the orders) euros, with its threshold */
 const budgetText = (projekt: Projekt): string => {
   const teile = [
     projekt.budgetMinuten === null ? null : dauerText(projekt.budgetMinuten),
-    projekt.budgetCent == null ? null : euroText(projekt.budgetCent, getLocale()),
+    ((cent) => (cent === null ? null : euroText(cent, getLocale())))(budgetCentVon(projekt)),
   ].filter((teil): teil is string => teil !== null);
   return teile.length === 0 ? m.budget_keins() : teile.join(" · ");
 };
@@ -163,7 +163,7 @@ export const Auftraege = (props: { quelle: ProjektQuelle }) => {
                 </Td>
                 <Td class="py-1.5">
                   <span class="block">{budgetText(projekt)}</span>
-                  <Show when={projekt.budgetMinuten !== null || projekt.budgetCent != null}>
+                  <Show when={projekt.budgetMinuten !== null || budgetCentVon(projekt) !== null}>
                     <span class="block text-[12px] text-muted-foreground">
                       {m.budget_warnung_ab({ prozent: String(projekt.warnungProzent) })}
                     </span>

@@ -1,16 +1,18 @@
 import { CSV_ROLLEN, type CsvRolle } from "@soll/import";
 import { Button, Input, Table, Tbody, Td, Th, Thead, Tr } from "@soll/ui";
 import { createSignal, createUniqueId, For, Loading, Show } from "solid-js";
+import type { einladungRouten } from "../../../server/src/routes/einladungen.ts";
 import { abfrage, daten } from "../abfragen/abfrage.ts";
 import { ressourcen } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
+import { anfrage, route } from "../api.ts";
 import { type Einladung, LinkZeile } from "../einrichtung/einladungenSchritt.tsx";
 import { ROLLEN_NAMEN } from "../einrichtung/namen.ts";
 import { feld } from "../einrichtung/stil.ts";
 import { m } from "../paraglide/messages.js";
 import { Fehler } from "../rahmen/karte.tsx";
 
-type Mitglied = { nutzerId: string; name: string; rolle: string };
+/** One invitation link; shown once, as in the setup's last step */
+const EINLADUNG = route<typeof einladungRouten, "/", "$post">("/api/v1/einladungen");
 
 /** Roles a planner may invite (routes/einladungen.ts, PLANER_DARF); the owner invites every role */
 const PLANER_ROLLEN: readonly CsvRolle[] = ["mitarbeiter", "extern"];
@@ -27,7 +29,7 @@ const rollenText = (rolle: string) =>
  * that is shown once here, as in the setup's last step; the person joins the list on accepting it
  */
 export const Personen = (props: { inhaber: boolean }) => {
-  const abgefragt = abfrage<{ mitglieder: Mitglied[] }>(ressourcen.mitglieder);
+  const abgefragt = abfrage(ressourcen.mitglieder);
   const mitglieder = () => daten(abgefragt.data)?.mitglieder ?? [];
   const rollen = () => (props.inhaber ? CSV_ROLLEN : PLANER_ROLLEN);
   const rolleId = createUniqueId();
@@ -44,7 +46,7 @@ export const Personen = (props: { inhaber: boolean }) => {
     const rolle = String(eingabe.get("rolle")) as CsvRolle;
     if (!name) return;
     setArbeitet(true);
-    const antwort = await api<{ einladungId: string; link: string }>("/api/v1/einladungen", {
+    const antwort = await anfrage(EINLADUNG, {
       body: { name, rolle },
     });
     setArbeitet(false);

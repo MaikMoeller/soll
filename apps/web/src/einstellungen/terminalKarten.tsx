@@ -1,20 +1,14 @@
 import { Button, Table, Tbody, Td, Th, Thead, Tr } from "@soll/ui";
 import { createSignal, For, Loading, Show } from "solid-js";
 import { abfrage, aenderung, daten } from "../abfragen/abfrage.ts";
-import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
+import { alle, type Daten, PFAD, ressourcen } from "../abfragen/schluessel.ts";
 import { api } from "../api.ts";
 import { m } from "../paraglide/messages.js";
 import { Fehler } from "../rahmen/karte.tsx";
 import { zeitpunktText } from "../zeiten/text.ts";
 import { KarteDialog, type Kartenart } from "./karteDialog.tsx";
 
-type Karte = {
-  karteId: string;
-  nutzerId: string;
-  name: string;
-  art: Kartenart;
-  angelegtAm: number;
-};
+type Karte = Daten<typeof ressourcen.terminalKarten>["karten"][number];
 
 const ART: Record<Kartenart, () => string> = {
   uid: () => m.terminal_karte_einfach(),
@@ -26,10 +20,8 @@ const ART: Record<Kartenart, () => string> = {
  * once, and a dialog to enter one; no UID or key comes back from the server
  */
 export const TerminalKarten = () => {
-  const abgefragt = abfrage<{ karten: Karte[] }>(ressourcen.terminalKarten);
-  const personenAbfrage = abfrage<{ personen: { nutzerId: string; name: string }[] }>(
-    ressourcen.terminalPersonen,
-  );
+  const abgefragt = abfrage(ressourcen.terminalKarten);
+  const personenAbfrage = abfrage(ressourcen.terminalPersonen);
   const karten = () => daten(abgefragt.data)?.karten ?? [];
   const personen = () => daten(personenAbfrage.data)?.personen ?? [];
   const [offen, setOffen] = createSignal(false);

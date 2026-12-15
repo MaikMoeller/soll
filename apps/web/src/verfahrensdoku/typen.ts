@@ -1,3 +1,5 @@
+import type { Daten, ressourcen } from "../abfragen/schluessel.ts";
+
 /*
  * The Verfahrensdokumentation as GET /api/v1/verfahrensdoku returns it (S-902): the document made
  * from the business's state and the statements only the business can make.
@@ -29,18 +31,13 @@ export const LAENGE: Record<Feld, number> = {
 
 export const EIGENE = { anzahl: 20, titel: 200, text: 20000 } as const;
 
-export type EigenerAbschnitt = { titel: string; text: string };
+/** The document and the statements as GET /api/v1/verfahrensdoku returns them */
+export type VerfahrensdokuAnsicht = Daten<typeof ressourcen.verfahrensdoku>;
 
-export type Angaben = Record<Feld, string> & { eigene: EigenerAbschnitt[] };
+export type Angaben = VerfahrensdokuAnsicht["angaben"];
 
-export type Abschnitt = { titel: string; absaetze: string[]; liste?: string[]; luecken?: string[] };
+export type EigenerAbschnitt = Angaben["eigene"][number];
 
-export type Dokument = {
-  titel: string;
-  stand: { datum: string; programm: string; version: string; pruefwert: string | null };
-  abschnitte: Abschnitt[];
-  luecken: number;
-  vollstaendig: boolean;
-};
+export type Dokument = VerfahrensdokuAnsicht["dokument"];
 
-export type VerfahrensdokuAnsicht = { dokument: Dokument; angaben: Angaben };
+export type Abschnitt = Dokument["abschnitte"][number];
