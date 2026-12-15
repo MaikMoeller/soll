@@ -2,9 +2,7 @@ import type { habenRouten } from "../../../server/src/routes/haben.ts";
 import { abfrage, aenderung, daten } from "../abfragen/abfrage.ts";
 import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
 import { anfrage, api, route } from "../api.ts";
-import type {
-  UebergabeWahl,
-} from "./typen.ts";
+import type { UebergabeWahl } from "./typen.ts";
 
 /** At most this many bookings per transfer (the server's limit: Haben takes 120 calls a minute) */
 export const HOECHSTENS = 100;

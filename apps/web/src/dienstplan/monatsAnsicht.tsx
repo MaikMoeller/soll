@@ -10,7 +10,7 @@ import { blockText } from "./block.tsx";
 import { monatKalenderTage, schichtFarbe } from "./farben.ts";
 import { Feld } from "./felder.tsx";
 import { tagDerZahl, tagLang, wochentagKurz } from "./text.ts";
-import type { Planperson, Schicht, Vorlage, } from "./typen.ts";
+import type { Planperson, Schicht, Vorlage } from "./typen.ts";
 
 const WOCHEN_SLOTS = [0, 1, 2, 3, 4, 5] as const;
 const SCROLL_RAHMEN =
