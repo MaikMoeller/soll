@@ -188,10 +188,25 @@ Ladern aus Effekt und Signal:
 - Jede Ressource steht mit Schlüssel und Pfad in `apps/web/src/abfragen/schluessel.ts`. Der
   Schlüssel beginnt mit dem API-Pfad, die Parameter folgen als Objekt
   (`["/api/v1/arbeitszeit/monat", { monat, nutzerId }]`), so trifft `alle(PFAD.monat)` jeden Monat.
-- `abfrage()` (`abfragen/abfrage.ts`) liest eine Ressource. Ihre Daten sind die Antwort von `api()`
-  als Wert (`ok`, `daten` oder `fehler`): Eine Ablehnung oder fehlendes Netz zeigt dieselben Texte wie
-  zuvor und erreicht nie eine Fehlergrenze. Gelesen wird unter `<Loading>`; das erste Laden zeigt den
-  Platzhalter der Grenze, ein späteres Neuladen behält den alten Stand, bis der neue da ist.
+- Den Typ ihrer Antwort nimmt jede Ressource vom Server: `route<typeof zeitRouten, "/personen">(…)`
+  bindet den Pfad an die Route, die ihn beantwortet (Gruppe der Routen, Pfad in der Gruppe, Methode;
+  ohne Angabe `$get`). `apps/server/src/routes/antworttyp.ts` liest den Typ aus der Kette von Hono.
+  Das Web kennt den Server nur als Typen (`references` in `apps/web/tsconfig.json`, nur
+  `import type`); antwortet eine Route anders, wird `tsc -b` im Web rot. Antworttypen werden nicht
+  kopiert: Ein Typ im Web ist `Daten<typeof ressourcen.…>` oder ein Teil davon.
+- `api()` gibt die Antwort ohne Typ zurück (`Antwort<unknown>`); einen Typ bekommt sie nur über
+  `anfrage(ziel)` mit einer Route aus `route()`. Das ist die einzige Stelle, an der JSON einen Typ
+  erhält; zur Laufzeit wird die Antwort nicht geprüft. Eine Ablehnung (`{ fehler }`) gehört nicht
+  zum Typ. Gibt ein Weg einer Route eine rohe `Response` statt `c.json()` zurück, verliert die ganze
+  Route ihren Typ, weil Hono deren Inhalt nicht kennt; solche Ablehnungen tragen ihren Typ
+  (`TypedResponse`, wie in `routes/importe.ts`).
+- Die Demo (`apps/web/src/demo/`) antwortet mit denselben Typen: Jede Antwort ist mit
+  `satisfies Daten<…>` oder als Rückgabetyp gegen die Route geprüft.
+- `abfrage()` (`abfragen/abfrage.ts`) liest eine Ressource. Ihre Daten sind die Antwort von
+  `anfrage()` als Wert (`ok`, `daten` oder `fehler`): Eine Ablehnung oder fehlendes Netz zeigt
+  dieselben Texte wie zuvor und erreicht nie eine Fehlergrenze. Gelesen wird unter `<Loading>`; das
+  erste Laden zeigt den Platzhalter der Grenze, ein späteres Neuladen behält den alten Stand, bis der
+  neue da ist.
   Schlägt ein späteres Neuladen fehl, bleibt der zuletzt geladene Stand zu sehen (`daten()` liest
   ihn als `letzte`), und die Seite nennt den Fehler daneben.
 - `aenderung()` und `schreiben()` schreiben über eine Mutation und machen danach die Schlüssel
