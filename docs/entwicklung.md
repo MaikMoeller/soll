@@ -200,8 +200,9 @@ Ladern aus Effekt und Signal:
   zum Typ. Gibt ein Weg einer Route eine rohe `Response` statt `c.json()` zurück, verliert die ganze
   Route ihren Typ, weil Hono deren Inhalt nicht kennt; solche Ablehnungen tragen ihren Typ
   (`TypedResponse`, wie in `routes/importe.ts`).
-- Die Demo (`apps/web/src/demo/`) antwortet mit denselben Typen: Jede Antwort ist mit
-  `satisfies Daten<…>` oder als Rückgabetyp gegen die Route geprüft.
+- Die Demo (`apps/web/src/demo/`) antwortet mit denselben Typen: Ihre Antworten auf Lesen (`GET`)
+  sowie Kalender und Angaben im Dienstplan sind mit `satisfies Daten<…>` oder als Rückgabetyp gegen
+  die Route geprüft. Schreibende Wege antworten meist nur `{ ok: true }` und sind nicht geprüft.
 - `abfrage()` (`abfragen/abfrage.ts`) liest eine Ressource. Ihre Daten sind die Antwort von
   `anfrage()` als Wert (`ok`, `daten` oder `fehler`): Eine Ablehnung oder fehlendes Netz zeigt
   dieselben Texte wie zuvor und erreicht nie eine Fehlergrenze. Gelesen wird unter `<Loading>`; das
