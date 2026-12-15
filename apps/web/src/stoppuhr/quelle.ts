@@ -1,5 +1,5 @@
 import { createMemo, createSignal, onSettled } from "solid-js";
-import { abfrage, aenderung, daten } from "../abfragen/abfrage.ts";
+import { abfrage, aenderung, daten, schreiben } from "../abfragen/abfrage.ts";
 import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
 import { type Antwort, api } from "../api.ts";
 import type { Kunde, Projekt, Taetigkeit } from "../projekte/typen.ts";
@@ -68,6 +68,9 @@ export const stoppuhrAktionen = () => {
     (auftrag) => auftrag(),
     () => BUCHUNG_AENDERT,
   );
+  // the note of the running booking on its own, so saving it while a button is pressed does not
+  // disable the buttons (`arbeitet`): a press that began before the field lost its focus would be lost
+  const notizSenden = schreiben(() => BUCHUNG_AENDERT);
   return {
     arbeitet: () => senden.isPending,
     starten: (wahl: Wahl, notiz = "") =>
@@ -77,6 +80,10 @@ export const stoppuhrAktionen = () => {
     stoppen: () => senden.mutate(() => api(`${PZ}/stoppuhr/stopp`, { body: {} })),
     aendern: (buchungId: string, felder: Partial<BuchungFelder>) =>
       senden.mutate(() => api(`${PZ}/buchungen/${buchungId}`, { method: "PATCH", body: felder })),
+    notizAendern: (buchungId: string, notiz: string) =>
+      notizSenden.mutate(() =>
+        api(`${PZ}/buchungen/${buchungId}`, { method: "PATCH", body: { notiz } }),
+      ),
     nachtragen: (felder: BuchungFelder) =>
       senden.mutate(() => api(`${PZ}/buchungen`, { body: felder })),
     entfernen: (buchungId: string) =>

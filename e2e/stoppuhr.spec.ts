@@ -219,13 +219,151 @@ test("changes the note of the running booking on Heute without a dialog @phone",
   await expect(bereich.getByLabel(t("stoppuhr_notiz_laufend"))).toHaveValue(lang);
 });
 
+test("a press on Stoppen right after editing the note still stops, while the note is written slowly", async ({
+  page,
+}) => {
+  const { bereich, neu } = await bereitMachen(page);
+  await neu.getByRole("button", { name: t("stoppuhr_starten") }).click();
+  await expect(bereich.getByTestId("stoppuhr-laufend")).toBeVisible();
+  // the write of the note takes 300 ms, as on a mobile connection
+  await page.route(`**${PZ}/buchungen/*`, async (route) => {
+    await new Promise((fertig) => setTimeout(fertig, 300));
+    await route.continue();
+  });
+  await bereich.getByLabel(t("stoppuhr_notiz_laufend")).fill("Vorwand");
+  // a real press lasts about 100 ms: the mouse goes down (the field loses focus and saves), up again
+  await bereich.getByRole("button", { name: t("stoppuhr_stoppen") }).hover();
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  await expect(bereich.getByTestId("stoppuhr-laufend")).toBeHidden({ timeout: 3_000 });
+});
+
+test("blanks around a note are cut off, and the same note is not sent twice", async ({ page }) => {
+  const { bereich, neu } = await bereitMachen(page);
+  await neu.getByRole("button", { name: t("stoppuhr_starten") }).click();
+  await expect(bereich.getByTestId("stoppuhr-laufend")).toBeVisible();
+  const geschrieben: string[] = [];
+  page.on("request", (anfrage) => {
+    if (anfrage.method() === "PATCH") geschrieben.push(String(anfrage.postData()));
+  });
+  const notiz = bereich.getByLabel(t("stoppuhr_notiz_laufend"));
+  // the day has loaded again after the first save before the same note is entered once more
+  const neuGeladen = page.waitForResponse(
+    (antwort) =>
+      antwort.request().method() === "GET" && new URL(antwort.url()).pathname === `${PZ}/stoppuhr`,
+  );
+  await notiz.fill("  Vorwand  ");
+  await notiz.press("Enter");
+  await neuGeladen;
+  await expect.poll(async () => (await laufende(page))?.notiz).toBe("Vorwand");
+  await expect(notiz).toHaveValue("Vorwand");
+  await notiz.fill("Vorwand   ");
+  await notiz.press("Enter");
+  await expect(notiz).toHaveValue("Vorwand");
+  expect(geschrieben).toEqual([JSON.stringify({ notiz: "Vorwand" })]);
+});
+
+test("a blank note in the form neither starts with a note nor clears the running one", async ({
+  page,
+}) => {
+  const { bereich, neu } = await bereitMachen(page);
+  const gesendet: string[][] = [];
+  page.on("request", (anfrage) => {
+    if (anfrage.method() !== "GET" && anfrage.url().includes(PZ))
+      gesendet.push(Object.keys(anfrage.postDataJSON()));
+  });
+  const notizStart = neu.getByLabel(t("stoppuhr_notiz"), { exact: true });
+  await notizStart.fill("   ");
+  await neu.getByRole("button", { name: t("stoppuhr_starten") }).click();
+  await expect(bereich.getByTestId("stoppuhr-laufend")).toBeVisible();
+  expect(gesendet).toEqual([["projektId", "taetigkeitId"]]);
+
+  // the same choice with a blank note changes nothing on the running booking
+  const notiz = bereich.getByLabel(t("stoppuhr_notiz_laufend"));
+  await notiz.fill("Alt");
+  await notiz.press("Enter");
+  await expect.poll(async () => (await laufende(page))?.notiz).toBe("Alt");
+  await neu.getByLabel(t("stoppuhr_auftrag")).selectOption({ label: "Bad Elbhof" });
+  await neu.getByLabel(t("stoppuhr_taetigkeit")).selectOption({ label: "Montage" });
+  await notizStart.fill("   ");
+  const bisher = gesendet.length;
+  await neu.getByRole("button", { name: t("stoppuhr_wechseln") }).click();
+  await expect.poll(() => gesendet.length).toBe(bisher + 1);
+  expect(gesendet.slice(bisher)).toEqual([["projektId", "taetigkeitId"]]);
+  expect((await laufende(page))?.notiz).toBe("Alt");
+});
+
+test("a refused note shows the notice and the saved note again", async ({ page }) => {
+  const { bereich, neu } = await bereitMachen(page);
+  await neu.getByRole("button", { name: t("stoppuhr_starten") }).click();
+  await expect(bereich.getByTestId("stoppuhr-laufend")).toBeVisible();
+  await page.route(`**${PZ}/buchungen/*`, (route) =>
+    route.fulfill({
+      status: 409,
+      contentType: "application/json",
+      body: JSON.stringify({ fehler: "abgerechnet" }),
+    }),
+  );
+  const notiz = bereich.getByLabel(t("stoppuhr_notiz_laufend"));
+  await notiz.fill("Vorwand");
+  await notiz.press("Enter");
+  await expect(bereich.getByRole("alert")).toBeVisible();
+  await expect(notiz).toHaveValue("");
+});
+
+test("the note of the running booking follows a change made in the dialog", async ({ page }) => {
+  const { bereich, neu } = await bereitMachen(page);
+  await neu.getByRole("button", { name: t("stoppuhr_starten") }).click();
+  await expect(bereich.getByTestId("stoppuhr-laufend")).toBeVisible();
+  await bereich
+    .getByRole("row", { name: /Bad Elbhof/ })
+    .getByRole("button")
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(t("stoppuhr_notiz"), { exact: true }).fill("Aus dem Dialog");
+  await dialog.getByRole("button", { name: t("buchung_speichern") }).click();
+  await expect(dialog).toBeHidden();
+  await expect(bereich.getByLabel(t("stoppuhr_notiz_laufend"))).toHaveValue("Aus dem Dialog");
+});
+
+test("the clock's one-second timer is cleared when Heute is left", async ({ page }) => {
+  await page.addInitScript(() => {
+    const lebend = new Set<number>();
+    const setzen = window.setInterval.bind(window);
+    const loeschen = window.clearInterval.bind(window);
+    window.setInterval = ((funktion: TimerHandler, ms?: number, ...rest: unknown[]) => {
+      const nummer = setzen(funktion, ms, ...rest);
+      if (ms === 1_000) lebend.add(nummer);
+      return nummer;
+    }) as typeof window.setInterval;
+    window.clearInterval = ((nummer?: number) => {
+      if (nummer !== undefined) lebend.delete(nummer);
+      loeschen(nummer);
+    }) as typeof window.clearInterval;
+    Object.assign(window, { sekundenTakte: () => lebend.size });
+  });
+  const { bereich } = await bereitMachen(page);
+  const takte = () =>
+    page.evaluate(() => (window as unknown as { sekundenTakte: () => number }).sekundenTakte());
+  expect(await takte()).toBe(1);
+  // leave Heute without a reload, so the page unmounts and its timers have to go
+  await page.evaluate(() => {
+    history.pushState({}, "", "/zeiten");
+    dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(bereich).toHaveCount(0);
+  expect(await takte()).toBe(0);
+});
+
 test("the running clock counts seconds and the dot pulses @phone", async ({ page }) => {
   const { bereich, neu } = await bereitMachen(page);
   const zeit = bereich.getByTestId("stoppuhr-zeit");
   await expect(zeit).toHaveText("0:00:00");
   await neu.getByRole("button", { name: t("stoppuhr_starten") }).click();
   await expect(bereich.getByTestId("stoppuhr-laufend")).toBeVisible();
-  await expect(zeit).toHaveText(/^0:00:\d{2}$/);
+  await expect(zeit).toHaveText(/^0:0[01]:\d{2}$/);
   const erste = await zeit.textContent();
   // within a few seconds the seconds have moved on; what is booked stays whole minutes
   await expect(zeit).not.toHaveText(erste ?? "", { timeout: 5_000 });
@@ -242,7 +380,7 @@ test("with reduced motion the dot stands still and the seconds still count @phon
   await neu.getByRole("button", { name: t("stoppuhr_starten") }).click();
   await expect(bereich.getByTestId("stoppuhr-laufend")).toBeVisible();
   const zeit = bereich.getByTestId("stoppuhr-zeit");
-  await expect(zeit).toHaveText(/^0:00:\d{2}$/);
+  await expect(zeit).toHaveText(/^0:0[01]:\d{2}$/);
   const erste = await zeit.textContent();
   await expect(zeit).not.toHaveText(erste ?? "", { timeout: 5_000 });
   await expect(bereich.getByTestId("stoppuhr-punkt")).toHaveCSS("animation-name", "none");

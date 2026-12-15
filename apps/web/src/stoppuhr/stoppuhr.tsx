@@ -143,7 +143,7 @@ export const Stoppuhr = () => {
                 summe={summeText(ansicht())}
                 arbeitet={aktionen.arbeitet()}
                 onStoppen={() => nach(aktionen.stoppen())}
-                onNotiz={(buchungId, notiz) => nach(aktionen.aendern(buchungId, { notiz }))}
+                onNotiz={(buchungId, notiz) => nach(aktionen.notizAendern(buchungId, notiz))}
               />
               <Wechsel
                 quelle={quelle}
