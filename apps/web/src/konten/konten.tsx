@@ -108,11 +108,10 @@ const Stand = (props: { k: KontenDaten; zusatz?: JSX.Element }) => {
       </dl>
       <Show when={ueber().ok}>
         <UeberstundenChart
-          verlauf={
-            ueber().ok
-              ? (ueber() as { verlauf?: { monat: string; saldoMinuten: number }[] }).verlauf
-              : undefined
-          }
+          verlauf={(() => {
+            const u = ueber();
+            return u.ok && "verlauf" in u ? u.verlauf : undefined;
+          })()}
         />
       </Show>
       <Show when={zeilen().length > 0}>
