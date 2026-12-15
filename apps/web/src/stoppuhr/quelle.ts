@@ -10,6 +10,9 @@ const PZ = "/api/v1/projektzeit";
 /** How often the running booking counts on: its minutes change once a minute */
 const TAKT_MS = 15_000;
 
+/** How often the running booking's seconds count on: only the display reads them */
+const SEKUNDE_MS = 1_000;
+
 /** A booking changes the stopwatch's days and the budgets of the orders */
 const BUCHUNG_AENDERT = [alle(PFAD.stoppuhr), alle(PFAD.projekte)];
 
@@ -24,6 +27,7 @@ export const stoppuhrQuelle = (tag: () => string | undefined) => {
   const kunden = abfrage<{ kunden: Kunde[] }>(ressourcen.kunden);
   const taetigkeiten = abfrage<{ taetigkeiten: Taetigkeit[] }>(ressourcen.taetigkeiten);
   const [jetzt, setJetzt] = createSignal(Date.now());
+  const [genau, setGenau] = createSignal(Date.now());
   const ansicht = createMemo(() => daten(stand.data) ?? null);
   const abstand = createMemo(() => {
     const geladen = ansicht();
@@ -31,12 +35,18 @@ export const stoppuhrQuelle = (tag: () => string | undefined) => {
   });
   onSettled(() => {
     const takt = setInterval(() => setJetzt(Date.now() + abstand()), TAKT_MS);
-    return () => clearInterval(takt);
+    const sekunden = setInterval(() => setGenau(Date.now() + abstand()), SEKUNDE_MS);
+    return () => {
+      clearInterval(takt);
+      clearInterval(sekunden);
+    };
   });
   return {
     ansicht,
     /** the server's clock, at least the instant of the answer */
     jetzt: () => Math.max(jetzt(), ansicht()?.jetzt ?? 0),
+    /** the server's clock to the second, for the display of the running time only */
+    jetztGenau: () => Math.max(genau(), ansicht()?.jetzt ?? 0),
     projekte: () => daten(projekte.data)?.projekte ?? [],
     kunden: () => daten(kunden.data)?.kunden ?? [],
     taetigkeiten: () => daten(taetigkeiten.data)?.taetigkeiten ?? [],
@@ -60,7 +70,10 @@ export const stoppuhrAktionen = () => {
   );
   return {
     arbeitet: () => senden.isPending,
-    starten: (wahl: Wahl) => senden.mutate(() => api(`${PZ}/stoppuhr/start`, { body: wahl })),
+    starten: (wahl: Wahl, notiz = "") =>
+      senden.mutate(() =>
+        api(`${PZ}/stoppuhr/start`, { body: notiz === "" ? wahl : { ...wahl, notiz } }),
+      ),
     stoppen: () => senden.mutate(() => api(`${PZ}/stoppuhr/stopp`, { body: {} })),
     aendern: (buchungId: string, felder: Partial<BuchungFelder>) =>
       senden.mutate(() => api(`${PZ}/buchungen/${buchungId}`, { method: "PATCH", body: felder })),

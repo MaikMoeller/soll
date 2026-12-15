@@ -4,6 +4,7 @@ import {
   centAus,
   dauerText,
   euroText,
+  laufzeitText,
   minutenAus,
   slugAus,
   verteilen,
@@ -76,6 +77,19 @@ describe("texts", () => {
     expect(dauerText(2400)).toBe("40:00");
     expect(dauerText(1170)).toBe("19:30");
     expect(dauerText(5)).toBe("0:05");
+  });
+
+  it("writes a running time with seconds as 0:00:12, from milliseconds", () => {
+    expect(laufzeitText(12_000)).toBe("0:00:12");
+    expect(laufzeitText(59_999)).toBe("0:00:59");
+    expect(laufzeitText(60_000)).toBe("0:01:00");
+    expect(laufzeitText(3_725_000)).toBe("1:02:05");
+    expect(laufzeitText(36_000_000)).toBe("10:00:00");
+  });
+
+  it("starts a running time at 0:00:00, never below it", () => {
+    expect(laufzeitText(0)).toBe("0:00:00");
+    expect(laufzeitText(-4_000)).toBe("0:00:00");
   });
 
   it("writes cents as euros of the language", () => {

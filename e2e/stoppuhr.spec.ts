@@ -114,6 +114,140 @@ test("books by hand, sees the hint, starts, switches in one tap and stops @phone
   );
 });
 
+/** The running booking as the server has it, without asking the page */
+const laufende = async (page: Page) => {
+  const antwort = await page.request.get(`${PZ}/stoppuhr`);
+  const { laufend } = (await antwort.json()) as {
+    laufend: { buchungId: string; notiz: string } | null;
+  };
+  return laufend;
+};
+
+/** The order "Bad Elbhof" with Montage chosen in the form, so a start is one tap on the button */
+const bereitMachen = async (page: Page) => {
+  await werkstatt(page);
+  await page.goto("/");
+  const bereich = stoppuhr(page);
+  await expect(bereich.getByText(t("stoppuhr_steht"))).toBeVisible();
+  const neu = bereich.getByRole("form", { name: t("stoppuhr_neu") });
+  await neu.getByLabel(t("stoppuhr_auftrag")).selectOption({ label: "Bad Elbhof" });
+  await neu.getByLabel(t("stoppuhr_taetigkeit")).selectOption({ label: "Montage" });
+  return { bereich, neu };
+};
+
+test("starts and switches with a note, a tap without one stays a tap @phone", async ({ page }) => {
+  const { bereich, neu } = await bereitMachen(page);
+  const anfragen: { methode: string; url: string; body: Record<string, unknown> }[] = [];
+  page.on("request", (anfrage) => {
+    if (anfrage.method() !== "GET" && anfrage.url().includes(PZ))
+      anfragen.push({
+        methode: anfrage.method(),
+        url: new URL(anfrage.url()).pathname,
+        body: anfrage.postDataJSON(),
+      });
+  });
+  const karte = bereich.getByTestId("stoppuhr-karte");
+  const hoeheRuhe = (await karte.boundingBox())?.height;
+  const notizLaufend = bereich.getByLabel(t("stoppuhr_notiz_laufend"));
+  const notizStart = neu.getByLabel(t("stoppuhr_notiz"), { exact: true });
+
+  // without a note one tap starts, and nothing but the start is sent, without a note
+  await neu.getByRole("button", { name: t("stoppuhr_starten") }).click();
+  await expect(bereich.getByTestId("stoppuhr-laufend")).toBeVisible();
+  await expect(notizLaufend).toHaveValue("");
+  expect(anfragen.map((a) => [a.methode, a.url, Object.keys(a.body)])).toEqual([
+    ["POST", `${PZ}/stoppuhr/start`, ["projektId", "taetigkeitId"]],
+  ]);
+  // the card keeps its height from idle to running
+  expect((await karte.boundingBox())?.height).toBe(hoeheRuhe);
+
+  // a switch with a note puts it on the new booking and empties the field of the form
+  await neu.getByLabel(t("stoppuhr_auftrag")).selectOption({ label: t("stoppuhr_ohne_auftrag") });
+  await neu.getByLabel(t("stoppuhr_taetigkeit")).selectOption({ label: t("taetigkeit_fahrt") });
+  await notizStart.fill("Material holen");
+  await neu.getByRole("button", { name: t("stoppuhr_wechseln") }).click();
+  await expect(bereich.getByText(fahrt, { exact: true }).first()).toBeVisible();
+  await expect(notizLaufend).toHaveValue("Material holen");
+  await expect(notizStart).toHaveValue("");
+  expect(anfragen.at(-1)?.body).toMatchObject({ notiz: "Material holen" });
+  expect((await laufende(page))?.notiz).toBe("Material holen");
+
+  // the same choice again with a note starts nothing new: the note goes on the running booking
+  const vorher = await laufende(page);
+  await neu.getByLabel(t("stoppuhr_auftrag")).selectOption({ label: t("stoppuhr_ohne_auftrag") });
+  await neu.getByLabel(t("stoppuhr_taetigkeit")).selectOption({ label: t("taetigkeit_fahrt") });
+  await notizStart.fill("Material und Werkzeug");
+  await neu.getByRole("button", { name: t("stoppuhr_wechseln") }).click();
+  await expect(notizLaufend).toHaveValue("Material und Werkzeug");
+  await expect(notizStart).toHaveValue("");
+  expect(await laufende(page)).toEqual({ ...vorher, notiz: "Material und Werkzeug" });
+});
+
+test("changes the note of the running booking on Heute without a dialog @phone", async ({
+  page,
+}) => {
+  const { bereich, neu } = await bereitMachen(page);
+  await neu.getByRole("button", { name: t("stoppuhr_starten") }).click();
+  await expect(bereich.getByTestId("stoppuhr-laufend")).toBeVisible();
+  const notiz = bereich.getByLabel(t("stoppuhr_notiz_laufend"));
+  const karte = bereich.getByTestId("stoppuhr-karte");
+  const hoehe = (await karte.boundingBox())?.height;
+  const geschrieben: string[] = [];
+  page.on("request", (anfrage) => {
+    if (anfrage.method() === "PATCH") geschrieben.push(String(anfrage.postData()));
+  });
+
+  // Enter saves, and leaving the field after it does not send the same note a second time
+  await notiz.fill("Vorwand");
+  await notiz.press("Enter");
+  await expect.poll(async () => (await laufende(page))?.notiz).toBe("Vorwand");
+  await bereich.getByRole("heading", { name: t("stoppuhr_titel") }).click();
+  await expect.poll(() => geschrieben.length).toBe(1);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // leaving the field saves too; a long note is cut off in the card, not wrapped
+  const lang = "Vorwand im Bad oben links montieren, danach Armaturen anschließen "
+    .repeat(6)
+    .trim();
+  await notiz.fill(lang);
+  await bereich.getByRole("heading", { name: t("stoppuhr_titel") }).click();
+  await expect.poll(async () => (await laufende(page))?.notiz).toBe(lang);
+  expect((await karte.boundingBox())?.height).toBe(hoehe);
+
+  // after a reload it is still there
+  await page.reload();
+  await expect(bereich.getByLabel(t("stoppuhr_notiz_laufend"))).toHaveValue(lang);
+});
+
+test("the running clock counts seconds and the dot pulses @phone", async ({ page }) => {
+  const { bereich, neu } = await bereitMachen(page);
+  const zeit = bereich.getByTestId("stoppuhr-zeit");
+  await expect(zeit).toHaveText("0:00:00");
+  await neu.getByRole("button", { name: t("stoppuhr_starten") }).click();
+  await expect(bereich.getByTestId("stoppuhr-laufend")).toBeVisible();
+  await expect(zeit).toHaveText(/^0:00:\d{2}$/);
+  const erste = await zeit.textContent();
+  // within a few seconds the seconds have moved on; what is booked stays whole minutes
+  await expect(zeit).not.toHaveText(erste ?? "", { timeout: 5_000 });
+  await expect(bereich.getByTestId("stoppuhr-punkt")).toHaveCSS("animation-name", "pulse");
+  await bereich.getByRole("button", { name: t("stoppuhr_stoppen") }).click();
+  await expect(zeit).toHaveText("0:00:00");
+});
+
+test("with reduced motion the dot stands still and the seconds still count @phone", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { bereich, neu } = await bereitMachen(page);
+  await neu.getByRole("button", { name: t("stoppuhr_starten") }).click();
+  await expect(bereich.getByTestId("stoppuhr-laufend")).toBeVisible();
+  const zeit = bereich.getByTestId("stoppuhr-zeit");
+  await expect(zeit).toHaveText(/^0:00:\d{2}$/);
+  const erste = await zeit.textContent();
+  await expect(zeit).not.toHaveText(erste ?? "", { timeout: 5_000 });
+  await expect(bereich.getByTestId("stoppuhr-punkt")).toHaveCSS("animation-name", "none");
+});
+
 test("a booking added right after choosing another day lands on that day", async ({ page }) => {
   await werkstatt(page);
   await page.goto("/");

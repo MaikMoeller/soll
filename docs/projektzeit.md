@@ -120,9 +120,19 @@ Arbeitszeit unter dem Stempelknopf, ohne (Solo) allein.
   nächste in derselben Transaktion: Die eine endet in der Minute, in der die nächste beginnt, ohne
   Lücke und ohne Überschneidung. „Ohne Auftrag (intern)“ bucht interne Zeit, etwa Werkstatt oder
   Lager.
+- **Notiz beim Start.** Das Formular nimmt eine Notiz mit, wenn man will; ohne sie bleibt ein Tipp auf
+  „Starten“ oder „Wechseln“ ein Tipp. Die Notiz steht an der neuen Buchung und unter der laufenden Uhr,
+  wo sie sich ohne Dialog ändern lässt (Enter oder das Feld verlassen speichert). Wählt das Formular
+  dieselbe Auftrag-Tätigkeit-Kombination wie die laufende Buchung, startet nichts Neues, die Notiz
+  kommt dann an die laufende Buchung.
 - **Ganze Minuten.** Beginn und Ende gelten auf die volle Minute (die Sekunden fallen weg), die Dauer
   hat ganze Minuten. Eine Buchung, die in ihrer ersten Minute gestoppt oder gewechselt wird, hat keine
   Minute und wird nicht gebucht. Die Nacht der Zeitumstellung zählt ihre echten Minuten.
+- **Anzeige mit Sekunden.** Die laufende Uhr zeigt Stunden, Minuten und Sekunden (`0:00:12`), damit man
+  sieht, dass sie läuft; der Punkt daneben pulsiert, außer das Gerät bittet um weniger Bewegung. Die
+  Sekunden zählen ab dem auf die Minute abgerundeten Beginn der Buchung, Stunden und Minuten der Anzeige
+  sind also genau die, die gebucht werden. Gebucht wird weiter in ganzen Minuten, nur die Anzeige hat
+  Sekunden.
 - **Verweis auf die Stempelung.** Jede Buchung gehört zu einem Arbeitstag: dem Tag der Schicht, in die
   ihr Beginn fällt (eine Buchung nach Mitternacht in einer Nachtschicht zum Tag, an dem die Schicht
   beginnt), außerhalb jeder Schicht zum Kalendertag ihres Beginns. Der Arbeitstag wird beim Schreiben
