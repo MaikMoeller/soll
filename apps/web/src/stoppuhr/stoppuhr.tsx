@@ -10,8 +10,9 @@ import { type BuchungBearbeiten, BuchungDialog } from "./dialog.tsx";
 import { LaufendKarte, Wechsel } from "./laufend.tsx";
 import { BuchungListe } from "./liste.tsx";
 import { stoppuhrAktionen, stoppuhrQuelle } from "./quelle.ts";
+import { notizAn } from "./start.ts";
 import { buchungFehler, wahlText } from "./text.ts";
-import type { Buchung, StoppuhrTag } from "./typen.ts";
+import type { Buchung, StoppuhrTag, Wahl } from "./typen.ts";
 
 /** More project time than stamped working time on the day: a hint with both sums, never a block */
 const HinweisKarte = (props: { tag: StoppuhrTag }) => (
@@ -98,6 +99,11 @@ export const Stoppuhr = () => {
   const nach = async (schreiben: Promise<Antwort<unknown>>) => {
     const antwort = await schreiben;
     setFehler(antwort.ok ? "" : buchungFehler(antwort.fehler));
+    return antwort.ok;
+  };
+  const starten = (laufend: Buchung | null, wahl: Wahl, notiz: string) => {
+    const buchungId = notizAn(laufend, wahl, notiz);
+    return nach(buchungId ? aktionen.aendern(buchungId, { notiz }) : aktionen.starten(wahl, notiz));
   };
   return (
     <section
@@ -137,13 +143,14 @@ export const Stoppuhr = () => {
                 summe={summeText(ansicht())}
                 arbeitet={aktionen.arbeitet()}
                 onStoppen={() => nach(aktionen.stoppen())}
+                onNotiz={(buchungId, notiz) => nach(aktionen.notizAendern(buchungId, notiz))}
               />
               <Wechsel
                 quelle={quelle}
                 zuletzt={ansicht().zuletzt}
                 laufend={ansicht().laufend}
                 arbeitet={aktionen.arbeitet()}
-                onStarten={(wahl) => nach(aktionen.starten(wahl))}
+                onStarten={(wahl, notiz) => starten(ansicht().laufend, wahl, notiz)}
               />
               <Fehler text={fehler()} />
               <div class="flex flex-col gap-4 border-border border-t pt-4">

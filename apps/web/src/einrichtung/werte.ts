@@ -71,6 +71,15 @@ export const verteilen = (wochenMinuten: number, tage: readonly boolean[]): numb
 export const dauerText = (minuten: number): string =>
   `${Math.floor(minuten / 60)}:${String(minuten % 60).padStart(2, "0")}`;
 
+/**
+ * A running time as 0:00:12 from milliseconds: the seconds show that it runs, and never below zero.
+ * Only the display has seconds; a booking counts whole minutes.
+ */
+export const laufzeitText = (millis: number): string => {
+  const sekunden = Math.max(0, Math.floor(millis / 1000));
+  return `${dauerText(Math.floor(sekunden / 60))}:${String(sekunden % 60).padStart(2, "0")}`;
+};
+
 /** Cents as euros in the language; Intl reads the amount as decimal text, so no fraction is made */
 export const euroText = (cent: number, locale: string): string => {
   const rest = cent % 100;

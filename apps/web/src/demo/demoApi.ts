@@ -250,7 +250,7 @@ const schreiben = (pfad: string, body: Record<string, unknown>, methode: string)
       beginn: Date.now(),
       ende: null,
       tag: heuteTag(),
-      notiz: "",
+      notiz: String(body.notiz ?? ""),
       abgerechnetAm: null,
       minuten: 0,
       kommen: null,

@@ -1,13 +1,15 @@
-import { buchungsMinuten } from "@soll/arbeitszeit";
 import { Button, Icon } from "@soll/ui";
 import { Play, Square } from "lucide";
-import { Show } from "solid-js";
-import { dauerText } from "../einrichtung/werte.ts";
+import { createUniqueId, Show } from "solid-js";
+import { feld } from "../einrichtung/stil.ts";
+import { laufzeitText } from "../einrichtung/werte.ts";
 import { m } from "../paraglide/messages.js";
 import { FarbPunkt, farbeVon } from "../projekte/farbe.tsx";
 import { uhrzeitText } from "../zeiten/text.ts";
 import { Auswahl, wahlAus } from "./auswahl.tsx";
+import { LaufendNotiz } from "./notiz.tsx";
 import type { StoppuhrQuelle } from "./quelle.ts";
+import { notizAus } from "./start.ts";
 import { buchbar, wahlText } from "./text.ts";
 import type { Buchung, Wahl } from "./typen.ts";
 
@@ -23,11 +25,12 @@ export const LaufendKarte = (props: {
   summe: string;
   arbeitet: boolean;
   onStoppen: () => void;
+  onNotiz: (buchungId: string, notiz: string) => Promise<boolean>;
 }) => {
+  // seconds run from the booking's beginn, which lies on the minute: the hours and minutes shown
+  // are the ones the booking counts
   const dauer = () =>
-    props.laufend
-      ? dauerText(buchungsMinuten(props.laufend.beginn, null, props.quelle.jetzt()))
-      : "0:00";
+    laufzeitText(props.laufend ? props.quelle.jetztGenau() - props.laufend.beginn : 0);
   const beschreibung = () =>
     props.laufend
       ? wahlText(props.quelle.projekte(), props.quelle.taetigkeiten(), props.laufend)
@@ -39,13 +42,17 @@ export const LaufendKarte = (props: {
   };
 
   return (
-    <div class="flex flex-col gap-3">
+    <div data-testid="stoppuhr-karte" class="flex flex-col gap-3">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex min-w-0 flex-col gap-1.5">
           <div class="inline-flex w-fit items-center gap-2 rounded-full bg-muted px-2.5 py-1 text-[13px]">
             <span
               aria-hidden="true"
-              class={`size-2 rounded-full ${props.laufend ? "bg-success" : "bg-muted-foreground/50"}`}
+              data-testid="stoppuhr-punkt"
+              class={[
+                "size-2 rounded-full",
+                props.laufend ? "bg-success motion-safe:animate-pulse" : "bg-muted-foreground/50",
+              ]}
             />
             <Show
               when={props.laufend}
@@ -59,9 +66,11 @@ export const LaufendKarte = (props: {
             </Show>
           </div>
           <p
-            class={`font-mono font-semibold text-[42px] tabular-nums leading-none tracking-tight ${
-              props.laufend ? "text-foreground" : "text-muted-foreground"
-            }`}
+            data-testid="stoppuhr-zeit"
+            class={[
+              "font-mono font-semibold text-[42px] tabular-nums leading-none tracking-tight",
+              props.laufend ? "text-foreground" : "text-muted-foreground",
+            ]}
           >
             {dauer()}
           </p>
@@ -82,6 +91,7 @@ export const LaufendKarte = (props: {
           {m.stoppuhr_stoppen()}
         </Button>
       </div>
+      <LaufendNotiz laufend={props.laufend} onSpeichern={props.onNotiz} />
       <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
         <div
           class="h-full rounded-full bg-foreground/80 transition-[width] duration-300"
@@ -107,8 +117,10 @@ export const Wechsel = (props: {
   zuletzt: Wahl[];
   laufend: Buchung | null;
   arbeitet: boolean;
-  onStarten: (wahl: Wahl) => void;
+  /** resolves with whether it was done, so the note field empties after a start only */
+  onStarten: (wahl: Wahl, notiz: string) => Promise<boolean>;
 }) => {
+  const id = createUniqueId();
   // what the form proposes: the choice booked last that is not the running one, so one tap on
   // start resumes it, or switches back to what came before
   const vorschlag = () =>
@@ -125,9 +137,13 @@ export const Wechsel = (props: {
     <form
       aria-label={m.stoppuhr_neu()}
       class="grid grid-cols-1 gap-3 rounded-lg bg-muted/25 p-3.5 sm:grid-cols-2 sm:items-end"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
-        props.onStarten(wahlAus(new FormData(event.currentTarget)));
+        const formular = event.currentTarget;
+        const daten = new FormData(formular);
+        if (!(await props.onStarten(wahlAus(daten), notizAus(daten)))) return;
+        const notiz = formular.elements.namedItem("notiz");
+        if (notiz instanceof HTMLInputElement) notiz.value = "";
       }}
     >
       <Auswahl
@@ -137,6 +153,19 @@ export const Wechsel = (props: {
         projektId={vorschlag()?.projektId ?? null}
         taetigkeitId={vorschlag()?.taetigkeitId}
       />
+      <div class="flex flex-col gap-1.5 sm:col-span-2">
+        <label for={`${id}-notiz`} class="font-medium">
+          {m.stoppuhr_notiz()}
+        </label>
+        <input
+          id={`${id}-notiz`}
+          name="notiz"
+          class={feld}
+          maxlength={500}
+          autocomplete="off"
+          placeholder={m.stoppuhr_notiz_platzhalter()}
+        />
+      </div>
       <Button
         type="submit"
         variant="outline"
