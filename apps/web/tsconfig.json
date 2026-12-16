@@ -8,5 +8,7 @@
     "allowJs": true,
     "checkJs": false
   },
-  "include": ["src", "build", "muster", "vite.config.ts"]
+  "include": ["src", "build", "muster", "vite.config.ts"],
+  // the server's answers as types, only by `import type` (docs/entwicklung.md, "Daten laden")
+  "references": [{ "path": "../server" }]
 }

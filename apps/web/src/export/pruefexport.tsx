@@ -51,7 +51,7 @@ export const Pruefexport = () => {
   const start = startZeitraum(Date.now());
   const [anfang, setAnfang] = createSignal<Tag>(start.anfang);
   const [ende, setEnde] = createSignal<Tag>(start.ende);
-  const personenAbfrage = abfrage<{ personen: Person[] }>(ressourcen.personen);
+  const personenAbfrage = abfrage(ressourcen.personen);
   const personen = () => daten(personenAbfrage.data)?.personen ?? [];
   const [wahl, setWahl] = createSignal(ALLE);
   const gueltig = () => zeitraumGueltig(anfang(), ende());

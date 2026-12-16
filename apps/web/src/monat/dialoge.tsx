@@ -2,30 +2,36 @@ import type { JSX } from "@solidjs/web";
 import { ersterTag, type Monat } from "@soll/arbeitszeit";
 import { Button, DatePicker, Dialog } from "@soll/ui";
 import { createSignal, createUniqueId } from "solid-js";
+import type { monatRouten } from "../../../server/src/routes/monat.ts";
 import { aenderung } from "../abfragen/abfrage.ts";
-import type { Schluessel } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
+import { PFAD, type Schluessel } from "../abfragen/schluessel.ts";
+import { anfrage, type Route, route } from "../api.ts";
 import { feld } from "../einrichtung/stil.ts";
 import { m } from "../paraglide/messages.js";
 import { Fehler } from "../rahmen/karte.tsx";
-import { MONAT_AENDERT } from "./quelle.ts";
+import { ABSCHLIESSEN, type Gemeldet, MONAT_AENDERT } from "./quelle.ts";
 import { FEHLER } from "./text.ts";
 
-type Anfrage = { pfad: string; body: unknown };
+/** What a dialog sends: to which route, with what */
+type Auftrag<T> = { ziel: Route<T>; body: unknown };
+
+const GEGENEINTRAG = route<typeof monatRouten, "/gegeneintrag", "$post">(
+  `${PFAD.monat}/gegeneintrag`,
+);
 
 /**
  * A dialog with a form that asks for a reason and sends it; closes once the server took it and the
  * month shows what changed
  */
-export const GrundDialog = (props: {
+export const GrundDialog = <T,>(props: {
   titel: string;
   text: string;
   knopf: string;
   felder?: (id: string) => JSX.Element;
   /** what to send, or nothing for input the server would refuse */
-  anfrage: (daten: FormData, grund: string) => Anfrage | null;
+  anfrage: (daten: FormData, grund: string) => Auftrag<T> | null;
   onSchliessen: () => void;
-  onGespeichert: (daten: unknown) => void;
+  onGespeichert: (daten: T) => void;
   /** the words for an error the server names; those of the month by default */
   fehlerText?: Record<string, () => string>;
   /** the keys the step changes; the month's by default */
@@ -34,7 +40,7 @@ export const GrundDialog = (props: {
   const [offen, setOffen] = createSignal(true);
   const [fehler, setFehler] = createSignal("");
   const senden = aenderung(
-    (anfrage: Anfrage) => api(anfrage.pfad, { body: anfrage.body }),
+    (auftrag: Auftrag<T>) => anfrage(auftrag.ziel, { body: auftrag.body }),
     () => props.betrifft ?? MONAT_AENDERT,
   );
   const id = createUniqueId();
@@ -43,9 +49,9 @@ export const GrundDialog = (props: {
     const daten = new FormData(event.currentTarget as HTMLFormElement);
     const grund = String(daten.get("grund") ?? "").trim();
     if (grund === "") return setFehler(m.monat_fehler_grund());
-    const anfrage = props.anfrage(daten, grund);
-    if (anfrage === null) return setFehler(m.fehler_speichern());
-    const antwort = await senden.mutate(anfrage);
+    const auftrag = props.anfrage(daten, grund);
+    if (auftrag === null) return setFehler(m.fehler_speichern());
+    const antwort = await senden.mutate(auftrag);
     const texte = props.fehlerText ?? FEHLER;
     if (!antwort.ok) return setFehler((texte[antwort.fehler] ?? (() => m.fehler_speichern()))());
     setOffen(false);
@@ -89,14 +95,14 @@ export const OhneBestaetigungDialog = (props: {
   nutzerId: string;
   name: string;
   onSchliessen: () => void;
-  onGespeichert: (daten: unknown) => void;
+  onGespeichert: (daten: Gemeldet) => void;
 }) => (
   <GrundDialog
     titel={m.monat_ohne_titel()}
     text={m.monat_ohne_text({ name: props.name })}
     knopf={m.monat_abschliessen()}
     anfrage={(_, grund) => ({
-      pfad: "/api/v1/arbeitszeit/monat/abschliessen",
+      ziel: ABSCHLIESSEN,
       body: { monat: props.monat, nutzerId: props.nutzerId, grund },
     })}
     onSchliessen={props.onSchliessen}
@@ -138,7 +144,7 @@ export const GegeneintragDialog = (props: {
       const minuten = Number(daten.get("minuten"));
       if (!Number.isSafeInteger(minuten) || minuten === 0) return null;
       return {
-        pfad: "/api/v1/arbeitszeit/monat/gegeneintrag",
+        ziel: GEGENEINTRAG,
         body: { nutzerId: props.nutzerId, tag: String(daten.get("tag")), minuten, grund },
       };
     }}

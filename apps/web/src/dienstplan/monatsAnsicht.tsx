@@ -10,7 +10,7 @@ import { blockText } from "./block.tsx";
 import { monatKalenderTage, schichtFarbe } from "./farben.ts";
 import { Feld } from "./felder.tsx";
 import { tagDerZahl, tagLang, wochentagKurz } from "./text.ts";
-import type { Planperson, Schicht, Vorlage, Woche } from "./typen.ts";
+import type { Planperson, Schicht, Vorlage } from "./typen.ts";
 
 const WOCHEN_SLOTS = [0, 1, 2, 3, 4, 5] as const;
 const SCROLL_RAHMEN =
@@ -133,7 +133,7 @@ export const MonatsAnsicht = (props: {
   const [filterPerson, setFilterPerson] = createSignal("");
   const kalender = createMemo(() => monatKalenderTage(props.tag));
   const wochen = WOCHEN_SLOTS.map((slot) =>
-    abfrage<Woche>(() => {
+    abfrage(() => {
       const montag = kalender().montage[slot];
       return montag ? ressourcen.woche({ standortId: props.standortId, tag: montag }) : null;
     }),

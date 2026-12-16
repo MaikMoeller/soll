@@ -3,7 +3,6 @@ import { abfrage, schreiben } from "../abfragen/abfrage.ts";
 import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
 import type { Antwort } from "../api.ts";
 import { fehlerText } from "./text.ts";
-import type { Liste } from "./typen.ts";
 
 export const BASIS = PFAD.abwesenheiten;
 
@@ -32,7 +31,7 @@ export const teamZeitraum = (heute: string) => ({
  * they report; the requests waiting for a decision and the team are queries of their cards
  */
 export const abwesenheitQuelle = () => {
-  const liste = abfrage<Liste>(ressourcen.abwesenheiten);
+  const liste = abfrage(ressourcen.abwesenheiten);
   const [fehler, setFehler] = createSignal("");
   const [meldung, setMeldung] = createSignal("");
   const schritt = schreiben(() => ABWESENHEIT_AENDERT);
@@ -42,7 +41,10 @@ export const abwesenheitQuelle = () => {
     auftrag: () => Promise<Antwort<T>>,
     erfolg: (daten: T) => string = () => "",
   ): Promise<boolean> => {
-    const antwort = (await schritt.mutate(auftrag)) as Antwort<T>;
+    // the write waits on the same request; its answer keeps the type its route gives it
+    const gesendet = auftrag();
+    await schritt.mutate(() => gesendet);
+    const antwort = await gesendet;
     if (!antwort.ok) {
       setMeldung("");
       setFehler(fehlerText(antwort.fehler));

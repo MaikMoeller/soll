@@ -1,22 +1,19 @@
 import { Button, Input } from "@soll/ui";
 import { createSignal, For, Loading, Show } from "solid-js";
+import type { terminalRouten } from "../../../server/src/routes/terminals.ts";
 import { abfrage, aenderung, daten, schreiben } from "../abfragen/abfrage.ts";
-import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
+import { alle, type Daten, PFAD, ressourcen } from "../abfragen/schluessel.ts";
+import { anfrage, api, route } from "../api.ts";
 import { m } from "../paraglide/messages.js";
 import { Fehler } from "../rahmen/karte.tsx";
 import { codeAnzeige } from "../terminal/eingabe.ts";
 import { uhrzeitText, zeitpunktText } from "../zeiten/text.ts";
-import { type OfflineStand, TerminalOffline } from "./terminalOffline.tsx";
+import { TerminalOffline } from "./terminalOffline.tsx";
 
-type Geraet = {
-  terminalId: string;
-  name: string;
-  gekoppeltAm: number | null;
-  kopplungBis: number | null;
-  gesperrtBis: number | null;
-  offline?: OfflineStand;
-};
+type Geraet = Daten<typeof ressourcen.terminalGeraete>["terminals"][number];
+
+/** A new tablet: its pairing code, shown once */
+const KOPPLUNG = route<typeof terminalRouten, "/geraete", "$post">(PFAD.terminalGeraete);
 
 const statusText = (geraet: Geraet): string => {
   if (geraet.gesperrtBis !== null)
@@ -32,16 +29,12 @@ const statusText = (geraet: Geraet): string => {
  * to be unlocked; gaps and refusals of a tablet's offline queue below it (S-803)
  */
 export const TerminalGeraete = () => {
-  const abgefragt = abfrage<{ terminals: Geraet[] }>(ressourcen.terminalGeraete);
+  const abgefragt = abfrage(ressourcen.terminalGeraete);
   const geraete = () => daten(abgefragt.data)?.terminals ?? [];
-  const [code, setCode] = createSignal<{ code: string; gueltigBis: number } | null>(null);
+  const [code, setCode] = createSignal<Daten<typeof KOPPLUNG> | null>(null);
   const [fehler, setFehler] = createSignal("");
   const AENDERT = () => [alle(PFAD.terminalGeraete)];
-  const anlegen = aenderung(
-    (name: string) =>
-      api<{ code: string; gueltigBis: number }>(PFAD.terminalGeraete, { body: { name } }),
-    AENDERT,
-  );
+  const anlegen = aenderung((name: string) => anfrage(KOPPLUNG, { body: { name } }), AENDERT);
   const aendern = schreiben(AENDERT);
   const koppeln = async (event: SubmitEvent) => {
     event.preventDefault();

@@ -14,7 +14,6 @@ import { ZeitenWechsler } from "../zeiten/ansichtWechsler.tsx";
 import { ModellWahl } from "../zeiten/modellWahl.tsx";
 import { tagQuelle } from "../zeiten/quelle.ts";
 import { TagAnsicht } from "../zeiten/tagAnsicht.tsx";
-import type { Person } from "../zeiten/typen.ts";
 
 const hatRolle = (...rollen: string[]) =>
   (aktuellerBetrieb()?.rolle ?? "").split(",").some((rolle) => rollen.includes(rolle.trim()));
@@ -27,7 +26,7 @@ const Zeiten = () => {
   const id = createUniqueId();
   const [datum, setDatum] = createSignal(tagInBerlin(Date.now()));
   const [nutzerId, setNutzerId] = createSignal<string | undefined>(undefined);
-  const personenAbfrage = abfrage<{ personen: Person[] }>(ressourcen.personen);
+  const personenAbfrage = abfrage(ressourcen.personen);
   const personen = () => daten(personenAbfrage.data)?.personen ?? [];
   const quelle = tagQuelle(() => ({ datum: datum(), nutzerId: nutzerId() }));
   const eigene = () => {

@@ -17,6 +17,8 @@ const VORLAGEN: Vorlage[] = [
     pauseMinuten: 30,
     rolle: "Montage",
     standortId: "st1",
+    betriebId: "b1",
+    angelegtAm: 0,
   },
   {
     vorlageId: "v2",
@@ -26,6 +28,8 @@ const VORLAGEN: Vorlage[] = [
     pauseMinuten: 30,
     rolle: "Service",
     standortId: "st1",
+    betriebId: "b1",
+    angelegtAm: 0,
   },
 ];
 
@@ -42,6 +46,12 @@ describe("dienstplan/farben", () => {
       nutzerId: "jonas",
       vorlageId: "v1",
       veroeffentlichtAm: null,
+      betriebId: "b1",
+      angelegtVon: "jonas",
+      angelegtAm: 0,
+      importId: null,
+      externQuelle: null,
+      externId: null,
     };
     const s2: Schicht = { ...s1, schichtId: "s2", vorlageId: "v2", rolle: "Service" };
     const offen: Schicht = { ...s1, schichtId: "s3", nutzerId: null };

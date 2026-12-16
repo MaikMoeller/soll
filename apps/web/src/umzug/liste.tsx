@@ -12,7 +12,7 @@ const neuAngelegt = (eintrag: ImportEintrag): number =>
 
 /** The imports taken over, newest first, each with its original file to download (S-701) */
 export const ImportListe = () => {
-  const abgefragt = abfrage<{ importe: ImportEintrag[] }>(ressourcen.importe);
+  const abgefragt = abfrage(ressourcen.importe);
   const importe = () => daten(abgefragt.data)?.importe ?? [];
   return (
     <section aria-labelledby="importe-titel" class="flex flex-col gap-3">

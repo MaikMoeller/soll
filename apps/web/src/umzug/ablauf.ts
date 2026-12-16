@@ -1,9 +1,10 @@
 import { tagInBerlin } from "@soll/arbeitszeit";
 import { WERKZEUGE, type Zuordnung } from "@soll/import";
 import { createSignal, createStore, snapshot } from "solid-js";
+import type { importRouten } from "../../../server/src/routes/importe.ts";
 import { aenderung } from "../abfragen/abfrage.ts";
 import { alle, PFAD } from "../abfragen/schluessel.ts";
-import { type Antwort, api } from "../api.ts";
+import { type Antwort, anfrage, route } from "../api.ts";
 import { m } from "../paraglide/messages.js";
 import { ABRUF_FEHLER } from "./texte.ts";
 import type { Abruf, Datei, Probelauf, Uebernahme, Vorschau } from "./typen.ts";
@@ -74,18 +75,25 @@ const zustand = () => {
 
 type Zustand = ReturnType<typeof zustand>;
 
+const ROUTEN = {
+  lesen: route<typeof importRouten, "/vorschau", "$post">(`${PFAD.importe}/vorschau`),
+  probe: route<typeof importRouten, "/probelauf", "$post">(`${PFAD.importe}/probelauf`),
+  nehmen: route<typeof importRouten, "/", "$post">(PFAD.importe),
+  abruf: route<typeof importRouten, "/abruf", "$post">(`${PFAD.importe}/abruf`),
+};
+
 const aufrufe = () => ({
   lesen: aenderung(
-    (body: unknown) => api<Vorschau>(`${PFAD.importe}/vorschau`, { body }),
+    (body: unknown) => anfrage(ROUTEN.lesen, { body }),
     () => [],
   ),
   probe: aenderung(
-    (body: unknown) => api<Probelauf>(`${PFAD.importe}/probelauf`, { body }),
+    (body: unknown) => anfrage(ROUTEN.probe, { body }),
     () => [],
   ),
-  nehmen: aenderung((body: unknown) => api<Uebernahme>(PFAD.importe, { body }), AENDERT),
+  nehmen: aenderung((body: unknown) => anfrage(ROUTEN.nehmen, { body }), AENDERT),
   abruf: aenderung(
-    (body: unknown) => api<{ datei: Datei }>(`${PFAD.importe}/abruf`, { body }),
+    (body: unknown) => anfrage(ROUTEN.abruf, { body }),
     () => [],
   ),
 });

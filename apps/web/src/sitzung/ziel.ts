@@ -1,29 +1,15 @@
-import type { Module } from "@soll/arbeitszeit";
+import type { RoutenAntwort } from "../../../server/src/routes/antworttyp.ts";
+import type { betriebRouten } from "../../../server/src/routes/betrieb.ts";
 import { sichtbar } from "../rahmen/module.ts";
 
 /** The business of the session as GET /api/v1/betrieb returns it */
-export type Betrieb = {
-  betriebId: string;
-  /** the person signed in */
-  nutzerId: string;
-  /** display name of the signed-in person; absent in older offline caches */
-  nutzerName?: string;
-  name: string;
-  land: string | null;
-  eingerichtet: boolean;
-  rolle: string;
-  module: Module;
-  /**
-   * For the owner: Soll switched working time on because the first employed person joined (S-603);
-   * missing in a business stored on the device by an older version
-   */
-  hinweis?: { art: "arbeitszeit_eingeschaltet"; am: number } | null;
-  /**
-   * Since when the business shows the utilisation per person (S-604), for every member; null: off;
-   * missing in a business stored on the device by an older version
-   */
-  auswertungJePersonSeit?: number | null;
-};
+type Gesendet = RoutenAntwort<typeof betriebRouten, "/">;
+
+/** What a business stored on the device by an older version may lack: it came later (S-603, S-604) */
+type Spaeter = "nutzerName" | "hinweis" | "auswertungJePersonSeit";
+
+/** The business of the session: as the server sends it, or as the device kept it */
+export type Betrieb = Omit<Gesendet, Spaeter> & Partial<Pick<Gesendet, Spaeter>>;
 
 /** What the app knows of the person in front of it */
 export type Zustand =

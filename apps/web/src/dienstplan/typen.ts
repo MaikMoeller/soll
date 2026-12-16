@@ -1,57 +1,23 @@
-import type { Deckung, Kalenderwoche, PlanSchicht, Tag } from "@soll/arbeitszeit";
+import type { Tag } from "@soll/arbeitszeit";
+import type { Daten, ressourcen } from "../abfragen/schluessel.ts";
+
+/* The plan as the routes of /api/v1/dienstplan answer (docs/entwicklung.md, "Daten laden") */
+
+export type Woche = Daten<typeof ressourcen.woche>;
 
 /** A shift as GET /api/v1/dienstplan/woche returns it */
-export type Schicht = PlanSchicht & { vorlageId: string | null; veroeffentlichtAm: number | null };
+export type Schicht = Woche["schichten"][number];
 
-export type Planperson = { nutzerId: string; name: string };
-
-export type Woche = {
-  standortId: string;
-  tage: Tag[];
-  kw: Kalenderwoche;
-  personen: Planperson[];
-  schichten: Schicht[];
-  /** null for whoever does not plan */
-  deckung: Deckung[] | null;
-  /** the findings of the rules on the shifts shown (S-502); null for whoever does not plan */
-  befunde: PlanBefund[] | null;
-};
+export type Planperson = Woche["personen"][number];
 
 /** A finding of the plan: its rule, norm, severity, days, person and the shifts it concerns */
-export type PlanBefund = {
-  regel: string;
-  norm: string;
-  schwere: "hinweis" | "verstoss";
-  art: string;
-  tage: Tag[];
-  nutzerId: string;
-  schichtIds: string[];
-};
+export type PlanBefund = NonNullable<Woche["befunde"]>[number];
 
-export type Vorlage = {
-  vorlageId: string;
-  name: string;
-  beginnMinute: number;
-  endeMinute: number;
-  pauseMinuten: number;
-  rolle: string;
-  standortId: string | null;
-};
+export type Vorlage = Daten<typeof ressourcen.vorlagen>["vorlagen"][number];
 
-export type BedarfZeile = {
-  bedarfId: string;
-  standortId: string;
-  rolle: string;
-  wochentag: number;
-  beginnMinute: number;
-  endeMinute: number;
-  anzahl: number;
-};
+export type BedarfZeile = Daten<typeof ressourcen.bedarf>["bedarfe"][number];
 
-export type Standort = { standortId: string; name: string };
+export type Standort = Daten<typeof ressourcen.standorte>["standorte"][number];
 
 /** Where a shift goes: a person (null for open) on a day */
 export type Ziel = { nutzerId: string | null; tag: Tag };
-
-/** The own calendar feed (S-503): when it was issued and in which language, never the link */
-export type KalenderAbo = { angelegtAm: number; sprache: string };

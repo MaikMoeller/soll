@@ -1,12 +1,7 @@
+import type { Daten, ressourcen } from "../abfragen/schluessel.ts";
+
 /** A personal access token as the server lists it (S-607): never the token itself */
-export type Zugang = {
-  zugangId: string;
-  name: string;
-  praefix: string;
-  angelegtAm: number;
-  gueltigBis: number | null;
-  zuletztGenutzt: string | null;
-};
+export type Zugang = Daten<typeof ressourcen.zugaenge>["zugaenge"][number];
 
 /** The expiries the server offers, in days; null for none (modules/zugaenge) */
 export const GUELTIGKEITEN = [30, 90, 365, null] as const;

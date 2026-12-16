@@ -36,6 +36,12 @@ const schicht = (
   nutzerId,
   vorlageId: null,
   veroeffentlichtAm: 1,
+  betriebId: "b1",
+  angelegtVon: "jonas",
+  angelegtAm: 0,
+  importId: null,
+  externQuelle: null,
+  externId: null,
 });
 
 describe("dienstplan (tdd-review #124)", () => {

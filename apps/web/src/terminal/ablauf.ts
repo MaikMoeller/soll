@@ -2,8 +2,9 @@ import type { Stempelart } from "@soll/arbeitszeit";
 import { skipToken, useQuery } from "@tanstack/solid-query";
 import { createEffect, createSignal, onSettled, snapshot } from "solid-js";
 import { PFAD } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
+import { anfrage } from "../api.ts";
 import {
+  KIOSK,
   kioskAnfrage,
   kopplungLesen,
   kopplungMerken,
@@ -123,7 +124,7 @@ const kioskAufrufe = (z: Zustand) => {
     }
   };
   const koppeln = async (code: string): Promise<Meldung | "code_ungueltig" | null> => {
-    const antwort = await api<Kopplung>("/api/v1/kiosk/koppeln", { body: { code } });
+    const antwort = await anfrage(KIOSK.koppeln, { body: { code } });
     if (!antwort.ok)
       return antwort.fehler === "code_ungueltig" ? "code_ungueltig" : meldungAus(antwort);
     // the new pairing asks for its state by itself (standAbfrage)
@@ -139,13 +140,14 @@ const kioskAufrufe = (z: Zustand) => {
       // with a higher counter, the server refuses it (docs/plan.md, "SUN-Nachricht aus der
       // Warteschlange")
       if ("sun" in ausweis) await z.schlange.zuerstSenden();
-      const antwort = await kioskAnfrage<Erkannt>(token, "/erkennen", ausweis);
+      const antwort = await kioskAnfrage(token, KIOSK.erkennen, ausweis);
       z.schlange.netz(antwort.status);
       if (!antwort.ok && antwort.status === 0) return offline.ohneAntwort(ausweis);
       if (!antwort.ok) return z.abgelehnt(antwort);
       z.setMeldung(null);
       // a SUN message counts once: the next tap stamps with the server's receipt (S-802)
-      const weiter = antwort.daten.beleg ? { beleg: antwort.daten.beleg } : ausweis;
+      const weiter =
+        "beleg" in antwort.daten && antwort.daten.beleg ? { beleg: antwort.daten.beleg } : ausweis;
       z.setAnsicht({
         art: "erkannt",
         daten: antwort.daten,
@@ -175,7 +177,7 @@ const kioskAufrufe = (z: Zustand) => {
       if (aktuell.art === "offline") return offline.speichern(aktuell.ausweis, art);
       if (aktuell.art !== "erkannt") return;
       const getippt = Date.now();
-      const antwort = await kioskAnfrage<Gestempelt>(token, "/stempeln", {
+      const antwort = await kioskAnfrage(token, KIOSK.stempeln, {
         ausweis: aktuell.ausweis,
         art,
         geraetZeitpunkt: getippt,
@@ -256,7 +258,7 @@ const kioskStand = (z: Zustand) => {
     const k = z.kopplung();
     return {
       queryKey: [PFAD.kiosk, k?.terminalId ?? "-"],
-      queryFn: k ? () => kioskAnfrage<KioskStand>(k.token, "") : skipToken,
+      queryFn: k ? () => kioskAnfrage(k.token, KIOSK.stand) : skipToken,
       refetchInterval: z.meldung()?.art === "gesperrt" ? GESPERRT_FRAGEN_MS : false,
     };
   });

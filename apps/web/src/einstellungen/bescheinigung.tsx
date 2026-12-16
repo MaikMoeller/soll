@@ -2,7 +2,6 @@ import { BESCHEINIGUNG_AB_TAG, BESCHEINIGUNG_GESETZ } from "@soll/arbeitszeit";
 import { createSignal, createUniqueId, For, Loading, Show } from "solid-js";
 import { abfrage, aenderung, daten } from "../abfragen/abfrage.ts";
 import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
-import type { Liste } from "../abwesenheiten/typen.ts";
 import { api } from "../api.ts";
 import { feld } from "../einrichtung/stil.ts";
 import { m } from "../paraglide/messages.js";
@@ -14,7 +13,7 @@ import { Fehler } from "../rahmen/karte.tsx";
  */
 export const BescheinigungEinstellung = () => {
   const id = createUniqueId();
-  const liste = abfrage<Liste>(ressourcen.abwesenheiten);
+  const liste = abfrage(ressourcen.abwesenheiten);
   const stand = () => {
     const l = daten(liste.data);
     return l?.rechte.einstellen ? l : null;
@@ -24,7 +23,7 @@ export const BescheinigungEinstellung = () => {
   // the day shows at the sickness report and in its deadline, both read from the absences
   const speichern = aenderung(
     (wert: number) =>
-      api<{ bescheinigungAbTag: number }>(`${PFAD.abwesenheiten}/einstellungen`, {
+      api(`${PFAD.abwesenheiten}/einstellungen`, {
         method: "PUT",
         body: { bescheinigungAbTag: wert },
       }),

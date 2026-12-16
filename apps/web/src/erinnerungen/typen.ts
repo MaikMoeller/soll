@@ -1,11 +1,6 @@
+import type { Daten, ressourcen } from "../abfragen/schluessel.ts";
+
 /** What GET /api/v1/arbeitszeit/erinnerungen answers (S-307) */
-export type Wuensche = { ausstempeln: boolean; pause: boolean; monat: boolean; mail: boolean };
-export type Regeln = { gehenMinuten: number; pauseVorlauf: number; monatTag: number };
-export type ErinnerungAnsicht = {
-  vapidSchluessel: string;
-  wuensche: Wuensche;
-  regeln: Regeln;
-  /** whether mail can reach the person: SMTP set up and an address that receives mail */
-  mail: boolean;
-  geraete: number;
-};
+export type ErinnerungAnsicht = Daten<typeof ressourcen.erinnerungen>;
+export type Wuensche = ErinnerungAnsicht["wuensche"];
+export type Regeln = ErinnerungAnsicht["regeln"];

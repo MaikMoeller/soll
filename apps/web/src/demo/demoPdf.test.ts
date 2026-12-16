@@ -23,6 +23,8 @@ describe("demoStundenzettelPdf", () => {
       abschluss: null,
       ausgesondert: null,
       inhalt: {
+        fassung: 1,
+        nutzerId: "jonas",
         monat: "2026-11",
         summen: {
           sollMinuten: 468,
@@ -101,6 +103,8 @@ describe("demoStundenzettelPdf", () => {
       abschluss: null,
       ausgesondert: null,
       inhalt: {
+        fassung: 1,
+        nutzerId: "jonas",
         monat: "2026-10",
         summen: {
           sollMinuten: 26 * 480,

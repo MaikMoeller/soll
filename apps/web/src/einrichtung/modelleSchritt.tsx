@@ -1,9 +1,10 @@
 import { Button, Checkbox, Icon, Input } from "@soll/ui";
 import { Trash2 } from "lucide";
 import { createSignal, For, Loading, Show } from "solid-js";
+import type { modellRouten } from "../../../server/src/routes/modelle.ts";
 import { abfrage, aenderung, daten, listeAendern } from "../abfragen/abfrage.ts";
-import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
-import { type Antwort, api } from "../api.ts";
+import { alle, type Daten, PFAD, ressourcen } from "../abfragen/schluessel.ts";
+import { type Antwort, anfrage, api, route } from "../api.ts";
 import { m } from "../paraglide/messages.js";
 import { getLocale } from "../paraglide/runtime.js";
 import { Fehler } from "../rahmen/karte.tsx";
@@ -13,15 +14,7 @@ import { VORLAGEN, type Vorlage } from "./vorlagen.ts";
 import { centAus, dauerText, euroText, minutenAus, verteilen } from "./werte.ts";
 import { ZuschlagFelder, zuschlaegeAus } from "./zuschlagFelder.tsx";
 
-type Modell = {
-  modellId: string;
-  name: string;
-  sollMinuten: number[];
-  lohnArt: "monat" | "stunde";
-  lohnCent: number | null;
-  minijob: boolean;
-  pausenabzug?: boolean;
-};
+type Modell = Daten<typeof ressourcen.modelle>["modelle"][number];
 
 const VORLAGE_TEXTE: Record<Vorlage["id"], () => string> = {
   vollzeit: m.vorlage_vollzeit_text,
@@ -48,9 +41,13 @@ const modellBeschreibung = (modell: Modell) =>
     ...(modell.pausenabzug ? [m.modell_pausenabzug()] : []),
   ].join(" · ");
 
-type Eingabe = Omit<Modell, "modellId"> & {
+type Eingabe = Pick<Modell, "name" | "sollMinuten" | "lohnArt" | "lohnCent" | "minijob"> & {
+  pausenabzug?: boolean;
   zuschlagssaetze: NonNullable<ReturnType<typeof zuschlaegeAus>>;
 };
+
+/** A new model; the server answers with it as it is stored */
+const MODELL_NEU = route<typeof modellRouten, "/", "$post">(PFAD.modelle);
 
 /** What a change to the models changes: the models as loaded (here and on Zeiten) */
 const MODELLE_AENDERT = [alle(PFAD.modelle)];
@@ -139,15 +136,17 @@ export const ModelleSchritt = (props: {
   zurueck?: (() => void) | undefined;
   weiter: () => void;
 }) => {
-  const modelleAbfrage = abfrage<{ modelle: Modell[] }>(ressourcen.modelle);
+  const modelleAbfrage = abfrage(ressourcen.modelle);
   const modelle = () => daten(modelleAbfrage.data)?.modelle ?? [];
   const [fehler, setFehler] = createSignal("");
   const anlegen = aenderung(
-    (eingabe: Eingabe) => api<Modell>("/api/v1/arbeitszeit/modelle", { body: eingabe }),
+    (eingabe: Eingabe) => anfrage(MODELL_NEU, { body: eingabe }),
     () => MODELLE_AENDERT,
     {
       eintragen: (client, _, neu) =>
-        listeAendern<Modell>(client, ressourcen.modelle(), "modelle", (liste) => [...liste, neu]),
+        listeAendern(client, ressourcen.modelle(), (vorher) => ({
+          modelle: [...(vorher?.modelle ?? []), neu],
+        })),
     },
   );
   const entfernen = aenderung(
@@ -155,9 +154,9 @@ export const ModelleSchritt = (props: {
     () => MODELLE_AENDERT,
     {
       eintragen: (client, weg) =>
-        listeAendern<Modell>(client, ressourcen.modelle(), "modelle", (liste) =>
-          liste.filter((x) => x.modellId !== weg.modellId),
-        ),
+        listeAendern(client, ressourcen.modelle(), (vorher) => ({
+          modelle: (vorher?.modelle ?? []).filter((x) => x.modellId !== weg.modellId),
+        })),
     },
   );
   const arbeitet = () => anlegen.isPending;

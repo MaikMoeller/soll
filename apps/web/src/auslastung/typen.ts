@@ -1,12 +1,9 @@
-import type { Auslastung, PersonAuslastung, TeamAuslastung } from "@soll/arbeitszeit";
+import type { Auslastung } from "@soll/arbeitszeit";
+import type { Daten, ressourcen } from "../abfragen/schluessel.ts";
 
 /** The answers of /api/v1/projektzeit/auslastung (S-604) */
-export type TeamAntwort = { monat: string; jePersonSeit: number | null; team: TeamAuslastung };
-export type PersonenAntwort = {
-  monat: string;
-  jePersonSeit: number | null;
-  personen: (PersonAuslastung & { name: string })[];
-};
-export type IchAntwort = { monat: string; jePersonSeit: number | null; eigene: PersonAuslastung };
+export type TeamAntwort = Daten<typeof ressourcen.auslastung>;
+export type PersonenAntwort = Daten<typeof ressourcen.auslastungPersonen>;
+export type IchAntwort = Daten<typeof ressourcen.auslastungIch>;
 
 export type { Auslastung };

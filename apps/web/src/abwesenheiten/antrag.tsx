@@ -1,6 +1,7 @@
 import { Button, Checkbox, DatePicker } from "@soll/ui";
 import { createSignal, createUniqueId, For, Show } from "solid-js";
-import { api } from "../api.ts";
+import type { abwesenheitRouten } from "../../../server/src/routes/abwesenheiten.ts";
+import { anfrage, route } from "../api.ts";
 import { feld } from "../einrichtung/stil.ts";
 import { m } from "../paraglide/messages.js";
 import { Karte } from "./karte.tsx";
@@ -8,7 +9,8 @@ import { type AbwesenheitQuelle, BASIS } from "./quelle.ts";
 import { ART, tageText, tagText } from "./text.ts";
 import { ANTRAGSARTEN, type GeplanteSchicht } from "./typen.ts";
 
-type Antwort = { urlaubHalbtage: number | null; eigeneSchichten: GeplanteSchicht[] };
+/** A request for leave; the answer names its days and the person's own shifts in the span */
+const ANTRAG = route<typeof abwesenheitRouten, "/antrag", "$post">(`${BASIS}/antrag`);
 
 /**
  * „Urlaub beantragen“: kind, first and last day, each may be half; the answer says how many days of
@@ -23,7 +25,7 @@ export const Antrag = (props: { quelle: AbwesenheitQuelle; heute: string }) => {
     const daten = new FormData(form);
     const ok = await props.quelle.senden(
       () =>
-        api<Antwort>(`${BASIS}/antrag`, {
+        anfrage(ANTRAG, {
           body: {
             art: String(daten.get("art")),
             von: String(daten.get("start")),

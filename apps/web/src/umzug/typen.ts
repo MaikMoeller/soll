@@ -1,5 +1,6 @@
-import type { Abwesenheitsart } from "@soll/arbeitszeit";
-import type { LeseFehler, Ziel } from "@soll/import";
+import type { Ziel } from "@soll/import";
+import type { RoutenAntwort } from "../../../server/src/routes/antworttyp.ts";
+import type { importRouten } from "../../../server/src/routes/importe.ts";
 
 /* What the API of imports answers (apps/server, routes/importe.ts; S-701) */
 
@@ -23,15 +24,6 @@ export const ARTEN: readonly Art[] = [
   "schichten",
 ];
 
-/** The balances of a person on a cut-off date in the file (S-708) */
-export type Saldo = {
-  zeile: number;
-  person: string;
-  stichtag: string;
-  ueberstundenMinuten: number | null;
-  urlaubHalbtage: number | null;
-};
-
 /**
  * What a dry run and a takeover count: the records; bookings are those a tool kept (S-705) and
  * those made from times (S-702)
@@ -39,79 +31,19 @@ export type Saldo = {
 export type PlanArt = Art;
 export const PLAN_ARTEN: readonly PlanArt[] = ARTEN;
 
-/** A value of the file's column Projekt or Tätigkeit, with how many times name it (S-702) */
-export type Wertvorschlag = { wert: string; datensaetze: number; vorschlag: string | null };
-
+/** What the file holds and what Soll proposes for it (POST /importe/vorschau) */
+export type Vorschau = RoutenAntwort<typeof importRouten, "/vorschau", "$post">;
+/** The balances of a person on a cut-off date in the file (S-708) */
+export type Saldo = Vorschau["salden"]["liste"][number];
+/** A list of the preview, with how many there are in all */
 export type Liste<T> = { anzahl: number; liste: T[] };
 
-export type Vorschaubefund = {
-  person: string;
-  regel: string;
-  norm: string;
-  schwere: "hinweis" | "verstoss";
-  tage: string[];
-};
-
-export type Vorschau = {
-  datei: { name: string; sha256: string; bytes: number };
-  felder: string[];
-  kopf: string[];
-  spalten: Record<string, string | null>;
-  anzahl: Record<Art, number>;
-  lesefehler: Liste<LeseFehler>;
-  personen: { person: string; datensaetze: number; vorschlag: string | null }[];
-  mitglieder: { nutzerId: string; name: string }[];
-  arten: { art: string; datensaetze: number; vorschlag: Abwesenheitsart | null }[];
-  kunden: { externalId: string; name: string; nummer: string }[];
-  projekte: { externalId: string; name: string; nummer: string; kunde: string }[];
-  vorhandeneKunden: { kundeId: string; name: string }[];
-  vorhandeneProjekte: { projektId: string; name: string; kundeId: string }[];
-  taetigkeiten: { externalId: string; name: string }[];
-  vorhandeneTaetigkeiten: { taetigkeitId: string; name: string }[];
-  module: { arbeitszeit: boolean; projektzeit: boolean; dienstplan: boolean };
-  /** the sites the shifts of a shift planner may go to (S-706) */
-  standorte: { standortId: string; name: string }[];
-  befunde: Liste<Vorschaubefund>;
-  salden: Liste<Saldo>;
-  buchung: {
-    projekte: Wertvorschlag[];
-    taetigkeiten: Wertvorschlag[];
-    buchbareProjekte: { projektId: string; name: string; nummer: string; kunde: string }[];
-    buchbareTaetigkeiten: { taetigkeitId: string; name: string; fest: boolean }[];
-  };
-};
-
-export type Anzahl = { neu: number; vorhanden: number; ausgelassen: number; abgelehnt: number };
-export type Abgelehnt = { art: PlanArt; zeile: number; externalId: string; grund: string };
-export type Monatssperre = { nutzerId: string; monat: string };
-
-export type Probelauf = {
-  zahlen: Record<PlanArt, Anzahl>;
-  lesefehler: Liste<LeseFehler>;
-  abgelehnt: Liste<Abgelehnt>;
-  monate: Monatssperre[];
-};
-
-export type Uebernahme = Probelauf & {
-  importId: string;
-  dateiSha256: string;
-  gesperrt: Monatssperre[];
-  nichtGesperrt: (Monatssperre & { grund: string })[];
-};
-
-export type ImportEintrag = {
-  importId: string;
-  quelle: string;
-  quelleName: string;
-  dateiName: string;
-  dateiSha256: string;
-  dateiBytes: number;
-  abgeschlossenBis: string | null;
-  /** an import before S-702 or S-705 counts fewer kinds */
-  zahlen: Partial<Record<PlanArt, Anzahl>>;
-  von: string;
-  am: number;
-};
+/** What a dry run would take over (POST /importe/probelauf) */
+export type Probelauf = RoutenAntwort<typeof importRouten, "/probelauf", "$post">;
+/** What a takeover took, with the months it closed (POST /importe) */
+export type Uebernahme = RoutenAntwort<typeof importRouten, "/", "$post">;
+/** An import done before, in the list of imports */
+export type ImportEintrag = RoutenAntwort<typeof importRouten, "/">["importe"][number];
 
 /** The file as the API takes it: its name and its bytes in base64 */
 export type Datei = { name: string; inhalt: string };

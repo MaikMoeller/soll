@@ -1,48 +1,20 @@
-import type { BudgetZeile, ProjektFarbe } from "@soll/arbeitszeit";
+import type { Daten, ressourcen } from "../abfragen/schluessel.ts";
 
-/** The rows of the module Projektzeit as /api/v1/projektzeit returns them (S-601) */
-export type Kunde = {
-  kundeId: string;
-  name: string;
-  nummer: string;
-  archiviertAm: number | null;
-  /** the row in another source it is linked to, e.g. "haben" (S-606); null for none */
-  externQuelle?: string | null;
-};
+/* The rows of the module Projektzeit as /api/v1/projektzeit returns them (S-601) */
 
-export type Projekt = {
-  projektId: string;
-  kundeId: string;
-  name: string;
-  nummer: string;
-  budgetMinuten: number | null;
-  /** missing for whoever does not keep the orders: money is theirs only */
-  budgetCent?: number | null;
-  warnungProzent: number;
-  /** a color of the palette, null for none (#156) */
-  farbe: ProjektFarbe | null;
-  archiviertAm: number | null;
-  /** what the bookings used, a line per budget set (S-602); euros only for whoever keeps orders */
-  budget?: BudgetZeile[];
-};
+export type Kunde = Daten<typeof ressourcen.kunden>["kunden"][number];
 
-export type Taetigkeit = {
-  taetigkeitId: string;
-  name: string;
-  /** one of the four fixed internal activities, named by the app */
-  fest: boolean;
-  abrechenbar: boolean;
-  archiviertAm: number | null;
-};
+/**
+ * An order with what its bookings used, a line per budget set (S-602); its euros (`budgetCent`)
+ * only for whoever keeps the orders
+ */
+export type Projekt = Daten<typeof ressourcen.projekte>["projekte"][number];
 
-export type Satz = {
-  satzId: string;
-  kundeId: string | null;
-  projektId: string | null;
-  taetigkeitId: string | null;
-  nutzerId: string | null;
-  gueltigAb: string;
-  centProStunde: number;
-};
+/** An order's budget in cents, null for none or for whoever does not see euros */
+export const budgetCentVon = (projekt: Projekt): number | null => projekt.budgetCent ?? null;
 
-export type Person = { nutzerId: string; name: string };
+export type Taetigkeit = Daten<typeof ressourcen.taetigkeiten>["taetigkeiten"][number];
+
+export type Satz = Daten<typeof ressourcen.saetze>["saetze"][number];
+
+export type Person = Daten<typeof ressourcen.satzPersonen>["personen"][number];

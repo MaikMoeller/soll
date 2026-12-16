@@ -27,14 +27,14 @@ const REGEL_TITEL: Record<string, () => string> = {
   "R-32": m.plan_regel_r32,
 };
 
-export const befundTitel = (befund: PlanBefund): string =>
+export const befundTitel = (befund: Pick<PlanBefund, "regel">): string =>
   (REGEL_TITEL[befund.regel] ?? m.plan_regel_sonst)();
 
-export const schwereText = (befund: PlanBefund): string =>
+export const schwereText = (befund: Pick<PlanBefund, "schwere">): string =>
   befund.schwere === "verstoss" ? m.befund_verstoss() : m.befund_hinweis();
 
-/** "Verstoß: Ruhezeit zu kurz · § 5 Abs. 1 ArbZG" for a block's icon and tooltip */
-export const befundKurz = (befund: PlanBefund): string =>
+/** "Verstoß: Ruhezeit zu kurz · § 5 Abs. 1 ArbZG" for a block's icon and tooltip; also of a swap */
+export const befundKurz = (befund: Pick<PlanBefund, "regel" | "schwere" | "norm">): string =>
   `${schwereText(befund)}: ${befundTitel(befund)} · ${befund.norm}`;
 
 /** The findings of one shift, a Verstoß first */

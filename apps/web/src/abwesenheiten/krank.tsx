@@ -7,7 +7,7 @@ import { fristText } from "./frist.ts";
 import { Karte } from "./karte.tsx";
 import { type AbwesenheitQuelle, BASIS } from "./quelle.ts";
 import { ART, zeitraumText } from "./text.ts";
-import type { Abwesenheit } from "./typen.ts";
+import type { Abwesenheit, EigeneAbwesenheit } from "./typen.ts";
 
 /** Children are named only by a number (Art. 5 Abs. 1 lit. c DSGVO) */
 const KINDER = ["1", "2", "3", "4"] as const;
@@ -19,7 +19,7 @@ export const laufend = (a: Abwesenheit, heute: string) =>
   (a.bis === null || a.bis >= heute);
 
 /** „Bescheinigung liegt vor“ as eAU or paper, and the last day once known */
-const Laufend = (props: { a: Abwesenheit; quelle: AbwesenheitQuelle }) => {
+const Laufend = (props: { a: EigeneAbwesenheit; quelle: AbwesenheitQuelle }) => {
   const id = createUniqueId();
   const setzen = (bescheinigung: string) =>
     props.quelle.senden(() =>
@@ -95,7 +95,7 @@ const Laufend = (props: { a: Abwesenheit; quelle: AbwesenheitQuelle }) => {
  */
 export const Krank = (props: {
   quelle: AbwesenheitQuelle;
-  abwesenheiten: Abwesenheit[];
+  abwesenheiten: EigeneAbwesenheit[];
   heute: string;
   abTag: number;
 }) => {

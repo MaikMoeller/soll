@@ -11,7 +11,7 @@ import { istInhaber } from "../sitzung/ziel.ts";
 import { GeraetSchalter } from "./geraet.tsx";
 import { PFAD } from "./push.ts";
 import { RegelnFormular } from "./regeln.tsx";
-import type { ErinnerungAnsicht, Wuensche } from "./typen.ts";
+import type { Wuensche } from "./typen.ts";
 
 const ARTEN: { art: keyof Wuensche; name: () => string; text: () => string }[] = [
   { art: "ausstempeln", name: m.erinnerungen_ausstempeln, text: m.erinnerungen_ausstempeln_text },
@@ -30,7 +30,7 @@ const ERINNERUNGEN_AENDERT = [alle(PFAD)];
  */
 export const Erinnerungen = () => {
   const client = useQueryClient();
-  const abfrageErinnerungen = abfrage<ErinnerungAnsicht>(ressourcen.erinnerungen);
+  const abfrageErinnerungen = abfrage(ressourcen.erinnerungen);
   const ansicht = () => daten(abfrageErinnerungen.data);
   const [fehler, setFehler] = createSignal("");
   const speichern = aenderung(

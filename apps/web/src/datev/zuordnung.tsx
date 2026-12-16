@@ -21,13 +21,13 @@ const FEHLER: Record<string, () => string> = {
  */
 export const DatevZuordnung = () => {
   const id = createUniqueId();
-  const abgefragt = abfrage<DatevAnsicht>(ressourcen.datev);
+  const abgefragt = abfrage(ressourcen.datev);
   const ansicht = () => daten(abgefragt.data);
   const [fehler, setFehler] = createSignal("");
   const [gespeichert, setGespeichert] = createSignal(false);
   // the export on Auswertungen reads the same settings
   const zuordnen = aenderung(
-    (body: ReturnType<typeof zuordnungAus>) => api<DatevAnsicht>(PFAD, { method: "PUT", body }),
+    (body: ReturnType<typeof zuordnungAus>) => api(PFAD, { method: "PUT", body }),
     () => [alle(PFAD)],
   );
   const speichern = async (event: SubmitEvent, a: DatevAnsicht) => {

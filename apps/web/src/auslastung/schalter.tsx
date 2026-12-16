@@ -24,7 +24,7 @@ export const JePersonSchalter = () => {
   const seit = () => aktuellerBetrieb()?.auswertungJePersonSeit ?? null;
   const schalten = aenderung(
     (jePerson: boolean) =>
-      api<{ jePersonSeit: number | null }>("/api/v1/projektzeit/auslastung/einstellung", {
+      api("/api/v1/projektzeit/auslastung/einstellung", {
         method: "PUT",
         body: { jePerson },
       }),

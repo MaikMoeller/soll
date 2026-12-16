@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
+import type { betriebRouten } from "../../../server/src/routes/betrieb.ts";
 import { abfrageCache } from "../abfragen/client.ts";
-import { api } from "../api.ts";
+import { anfrage, api, route } from "../api.ts";
 import { ALLE_MODULE } from "../rahmen/module.ts";
 import { type AbmeldenErgebnis, abmeldenAblauf } from "./abmelden.ts";
 import type { Betrieb, Zustand } from "./ziel.ts";
@@ -76,15 +77,30 @@ export const aktuellerBetrieb = (): Betrieb | null => {
  * the account becomes the active one
  */
 const ersterBetriebAktiv = async (): Promise<boolean> => {
-  const liste = await api<{ id: string }[]>("/api/auth/organization/list");
-  const erster = liste.ok ? liste.daten[0] : undefined;
-  if (!erster) return false;
-  return (await api("/api/auth/organization/set-active", { body: { organizationId: erster.id } }))
-    .ok;
+  const liste = await api("/api/auth/organization/list");
+  const erster = liste.ok ? ersteId(liste.daten) : undefined;
+  if (erster === undefined) return false;
+  return (await api("/api/auth/organization/set-active", { body: { organizationId: erster } })).ok;
 };
 
+/**
+ * The id of the first business in Better Auth's list. Better Auth answers outside the routes of Soll,
+ * with no type to bind it to: its answer is read as it comes.
+ */
+const ersteId = (daten: unknown): string | undefined => {
+  const erster: unknown = Array.isArray(daten) ? daten[0] : undefined;
+  return typeof erster === "object" &&
+    erster !== null &&
+    "id" in erster &&
+    typeof erster.id === "string"
+    ? erster.id
+    : undefined;
+};
+
+const BETRIEB = route<typeof betriebRouten, "/">("/api/v1/betrieb");
+
 const abfragen = async (nochmal = true): Promise<Zustand> => {
-  const antwort = await api<Betrieb>("/api/v1/betrieb");
+  const antwort = await anfrage(BETRIEB);
   if (antwort.ok) return { art: "bereit", betrieb: antwort.daten };
   if (antwort.status === 401) return { art: "abgemeldet" };
   if (antwort.status === 403 && ["kein_betrieb", "kein_mitglied"].includes(antwort.fehler)) {

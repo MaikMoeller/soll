@@ -82,7 +82,7 @@ export const BedarfDialog = (props: {
   // the dialog belongs to the site it was opened for
   const standortId = untrack(() => props.standortId);
   const [offen, setOffen] = createSignal(true);
-  const bedarfe = abfrage<{ bedarfe: BedarfZeile[] }>(() => ressourcen.bedarf(standortId));
+  const bedarfe = abfrage(() => ressourcen.bedarf(standortId));
   const [entwurf, setEntwurf] = createSignal<Entwurf>(LEER);
   const [fehler, setFehler] = createSignal("");
   // the need and the coverage the week shows from it

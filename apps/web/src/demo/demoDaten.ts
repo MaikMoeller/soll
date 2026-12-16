@@ -1,5 +1,10 @@
-import { type Stempelart, tagInBerlin } from "@soll/arbeitszeit";
-import type { Betrieb } from "../sitzung/ziel.ts";
+import { tagInBerlin } from "@soll/arbeitszeit";
+import type { RoutenAntwort } from "../../../server/src/routes/antworttyp.ts";
+import type { betriebRouten } from "../../../server/src/routes/betrieb.ts";
+import type { Daten, ressourcen } from "../abfragen/schluessel.ts";
+import type { Liste } from "../abwesenheiten/typen.ts";
+import type { Buchung } from "../stoppuhr/typen.ts";
+import type { TagAnsicht } from "../zeiten/typen.ts";
 
 export const heuteTag = () => tagInBerlin(Date.now());
 
@@ -9,68 +14,14 @@ const mitUhr = (stunde: number, minute: number): number => {
   return jetzt.getTime();
 };
 
+/** What the demo keeps while it runs, each part of the type the server answers with */
 export type DemoZustand = {
-  betrieb: Betrieb;
-  stempelungen: {
-    stempelId: string;
-    nutzerId: string;
-    art: Stempelart;
-    zeitpunkt: number;
-    geraetZeitpunkt: number | null;
-    quelle: "app" | "terminal" | "api" | "import";
-    offline: boolean;
-    nummer: number | null;
-    korrigiert: boolean;
-  }[];
-  stoppuhr: {
-    laufend: {
-      buchungId: string;
-      nutzerId: string;
-      projektId: string | null;
-      taetigkeitId: string;
-      beginn: number;
-      ende: number | null;
-      tag: string;
-      notiz: string;
-      abgerechnetAm: number | null;
-      minuten: number;
-      kommen: { stempelId: string; zeitpunkt: number } | null;
-    } | null;
-    buchungen: {
-      buchungId: string;
-      nutzerId: string;
-      projektId: string | null;
-      taetigkeitId: string;
-      beginn: number;
-      ende: number | null;
-      tag: string;
-      notiz: string;
-      abgerechnetAm: number | null;
-      minuten: number;
-      kommen: { stempelId: string; zeitpunkt: number } | null;
-    }[];
-  };
-  abwesenheiten: {
-    abwesenheitId: string;
-    nutzerId: string;
-    name: string;
-    art: "urlaub" | "krank" | "kind_krank" | "sonderurlaub" | "ueberstunden";
-    von: string;
-    bis: string | null;
-    ersterHalb: boolean;
-    letzterHalb: boolean;
-    status: "beantragt" | "genehmigt" | "abgelehnt" | "zurueckgezogen" | "storniert";
-    kind: string | null;
-    bescheinigung: "eau" | "papier" | null;
-    grund: string | null;
-  }[];
-  pruefung: {
-    branche: string | null;
-    sonntagsausnahme: number | null;
-    ausgleichszeitraum: string | null;
-    ausgleichBeginn: string | null;
-  };
-  bescheinigungAbTag: number;
+  betrieb: RoutenAntwort<typeof betriebRouten, "/">;
+  stempelungen: TagAnsicht["stempelungen"];
+  stoppuhr: { laufend: Buchung | null; buchungen: Buchung[] };
+  abwesenheiten: Liste["abwesenheiten"];
+  pruefung: Daten<typeof ressourcen.pruefung>;
+  bescheinigungAbTag: Daten<typeof ressourcen.abwesenheiten>["bescheinigungAbTag"];
 };
 
 export const demoStartzustand = (): DemoZustand => ({
@@ -83,6 +34,7 @@ export const demoStartzustand = (): DemoZustand => ({
     eingerichtet: true,
     rolle: "inhaber",
     module: { arbeitszeit: true, dienstplan: true, projektzeit: true, terminal: true },
+    hinweis: null,
     auswertungJePersonSeit: null,
   },
   stempelungen: [
@@ -113,6 +65,9 @@ export const demoStartzustand = (): DemoZustand => ({
         abgerechnetAm: null,
         minuten: 150,
         kommen: { stempelId: "s1", zeitpunkt: mitUhr(7, 3) },
+        externId: null,
+        externQuelle: null,
+        importId: null,
       },
     ],
   },
@@ -120,7 +75,6 @@ export const demoStartzustand = (): DemoZustand => ({
     {
       abwesenheitId: "a1",
       nutzerId: "jonas",
-      name: "Jonas Weber",
       art: "urlaub",
       von: "2026-09-14",
       bis: "2026-09-18",
@@ -130,6 +84,11 @@ export const demoStartzustand = (): DemoZustand => ({
       kind: null,
       bescheinigung: null,
       grund: null,
+      entschiedenVon: "jonas",
+      entschiedenAm: Date.parse("2026-08-03T09:00:00+02:00"),
+      erstelltAm: Date.parse("2026-08-01T10:00:00+02:00"),
+      urlaubHalbtage: 10,
+      frist: null,
     },
   ],
   pruefung: {
@@ -147,30 +106,72 @@ export const DEMO_PERSONEN = [
   { nutzerId: "sandra", name: "Sandra Kowalski", rolle: "mitarbeiter", modellId: "m1" },
   { nutzerId: "max", name: "Max Petersen", rolle: "mitarbeiter", modellId: "m1" },
   { nutzerId: "leon", name: "Leon Schulz", rolle: "mitarbeiter", modellId: "m2" },
-];
+] satisfies Daten<typeof ressourcen.personen>["personen"];
 
 export const DEMO_MODELLE = [
   {
+    betriebId: "weber-demo",
     modellId: "m1",
     name: "Vollzeit 39 h",
-    wochenminuten: 2340,
-    tage: [480, 480, 468, 468, 444, 0, 0],
-    urlaubstage: 28,
+    sollMinuten: [480, 480, 468, 468, 444, 0, 0],
+    lohnArt: "monat",
+    lohnCent: null,
+    minijob: false,
+    pausenabzug: false,
+    zuschlagssaetze: {},
+    gueltigAb: "2026-01-01",
+    angelegtAm: Date.parse("2026-01-01T00:00:00+01:00"),
   },
   {
+    betriebId: "weber-demo",
     modellId: "m2",
     name: "Ausbildung 39 h",
-    wochenminuten: 2340,
-    tage: [480, 480, 468, 468, 444, 0, 0],
-    urlaubstage: 30,
+    sollMinuten: [480, 480, 468, 468, 444, 0, 0],
+    lohnArt: "monat",
+    lohnCent: null,
+    minijob: false,
+    pausenabzug: false,
+    zuschlagssaetze: {},
+    gueltigAb: "2026-01-01",
+    angelegtAm: Date.parse("2026-01-01T00:00:00+01:00"),
   },
-];
+] satisfies Daten<typeof ressourcen.modelle>["modelle"];
 
 export const DEMO_KUNDEN = [
-  { kundeId: "k1", name: "Elbhof Wohnungsbau", nummer: "K-1001", archiviertAm: null },
-  { kundeId: "k2", name: "Familie Petersen", nummer: "K-1002", archiviertAm: null },
-  { kundeId: "k3", name: "Hotel Speicherblick", nummer: "K-1003", archiviertAm: null },
-];
+  {
+    kundeId: "k1",
+    name: "Elbhof Wohnungsbau",
+    nummer: "K-1001",
+    archiviertAm: null,
+    angelegtAm: 0,
+    betriebId: "weber-demo",
+    externId: null,
+    externQuelle: null,
+    importId: null,
+  },
+  {
+    kundeId: "k2",
+    name: "Familie Petersen",
+    nummer: "K-1002",
+    archiviertAm: null,
+    angelegtAm: 0,
+    betriebId: "weber-demo",
+    externId: null,
+    externQuelle: null,
+    importId: null,
+  },
+  {
+    kundeId: "k3",
+    name: "Hotel Speicherblick",
+    nummer: "K-1003",
+    archiviertAm: null,
+    angelegtAm: 0,
+    betriebId: "weber-demo",
+    externId: null,
+    externQuelle: null,
+    importId: null,
+  },
+] satisfies Daten<typeof ressourcen.kunden>["kunden"];
 
 export const DEMO_PROJEKTE = [
   {
@@ -182,7 +183,13 @@ export const DEMO_PROJEKTE = [
     budgetCent: null,
     warnungProzent: 80,
     farbe: "blau",
+    farbwert: null,
     archiviertAm: null,
+    angelegtAm: 0,
+    betriebId: "weber-demo",
+    externId: null,
+    externQuelle: null,
+    importId: null,
     budget: [
       {
         art: "minuten",
@@ -202,7 +209,13 @@ export const DEMO_PROJEKTE = [
     budgetCent: null,
     warnungProzent: 80,
     farbe: "orange",
+    farbwert: null,
     archiviertAm: null,
+    angelegtAm: 0,
+    betriebId: "weber-demo",
+    externId: null,
+    externQuelle: null,
+    importId: null,
     budget: [
       {
         art: "minuten",
@@ -222,13 +235,46 @@ export const DEMO_PROJEKTE = [
     budgetCent: null,
     warnungProzent: 80,
     farbe: null,
+    farbwert: null,
     archiviertAm: null,
+    angelegtAm: 0,
+    betriebId: "weber-demo",
+    externId: null,
+    externQuelle: null,
+    importId: null,
     budget: [],
   },
-];
+] satisfies Daten<typeof ressourcen.projekte>["projekte"];
 
 export const DEMO_TAETIGKEITEN = [
-  { taetigkeitId: "t1", name: "Fahrt", abrechenbar: true, fest: true, archiviertAm: null },
-  { taetigkeitId: "t2", name: "Montage", abrechenbar: true, fest: false, archiviertAm: null },
-  { taetigkeitId: "t3", name: "Wartung", abrechenbar: true, fest: false, archiviertAm: null },
-];
+  {
+    taetigkeitId: "t1",
+    name: "Fahrt",
+    abrechenbar: true,
+    fest: true,
+    archiviertAm: null,
+    externId: null,
+    externQuelle: null,
+    importId: null,
+  },
+  {
+    taetigkeitId: "t2",
+    name: "Montage",
+    abrechenbar: true,
+    fest: false,
+    archiviertAm: null,
+    externId: null,
+    externQuelle: null,
+    importId: null,
+  },
+  {
+    taetigkeitId: "t3",
+    name: "Wartung",
+    abrechenbar: true,
+    fest: false,
+    archiviertAm: null,
+    externId: null,
+    externQuelle: null,
+    importId: null,
+  },
+] satisfies Daten<typeof ressourcen.taetigkeiten>["taetigkeiten"];

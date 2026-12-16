@@ -56,9 +56,13 @@ const STATUS: Record<Grund, 404 | 409 | 422> = {
   ohne_auftrag: 422,
 };
 
+/** A refusal with its status, nothing else: its answer's type names no success */
+export const abgelehnt = (c: Context<Anfrage>, grund: Grund) =>
+  c.json({ fehler: grund }, STATUS[grund]);
+
 /** The answer to a write: the row, 204 for a removal, or the reason with its status */
 export const antwort = <T>(c: Context<Anfrage>, ergebnis: Ergebnis<T>, status: 200 | 201 = 200) => {
-  if (!ergebnis.ok) return c.json({ fehler: ergebnis.grund }, STATUS[ergebnis.grund]);
+  if (!ergebnis.ok) return abgelehnt(c, ergebnis.grund);
   if (ergebnis.wert === null) return c.body(null, 204);
   return c.json(ergebnis.wert as object, status);
 };

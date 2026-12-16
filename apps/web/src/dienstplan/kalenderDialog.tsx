@@ -1,16 +1,19 @@
 import { Button, Dialog, Icon } from "@soll/ui";
 import { CalendarPlus, Copy } from "lucide";
 import { createSignal, Loading, Show } from "solid-js";
-import { abfrage, daten, schreiben } from "../abfragen/abfrage.ts";
-import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
+import type { dienstplanRouten } from "../../../server/src/routes/dienstplan.ts";
+import { abfrage, aenderung, daten, schreiben } from "../abfragen/abfrage.ts";
+import { alle, type Daten, PFAD, ressourcen } from "../abfragen/schluessel.ts";
+import { anfrage, api, route } from "../api.ts";
 import { m } from "../paraglide/messages.js";
 import { getLocale } from "../paraglide/runtime.js";
 import { Fehler } from "../rahmen/karte.tsx";
 import { datumText, webcalVon } from "./text.ts";
-import type { KalenderAbo } from "./typen.ts";
 
-type Ausgestellt = { abo: KalenderAbo; url: string };
+/** Issuing the feed: the only answer that carries its link */
+const AUSSTELLEN = route<typeof dienstplanRouten, "/kalender", "$post">(PFAD.kalender);
+
+type Ausgestellt = Daten<typeof AUSSTELLEN>;
 
 /** The link of the feed, shown once after issuing it: copy it or open it in the calendar app */
 const NeuerLink = (props: { url: string }) => {
@@ -61,19 +64,19 @@ export const KalenderDialog = (props: { onSchliessen: () => void }) => {
   const [offen, setOffen] = createSignal(true);
   const [neu, setNeu] = createSignal<Ausgestellt | null>(null);
   const [fehler, setFehler] = createSignal("");
-  const stand = abfrage<{ abo: KalenderAbo | null }>(() => ressourcen.kalender());
+  const stand = abfrage(() => ressourcen.kalender());
   const aendern = schreiben(() => [alle(PFAD.kalender)]);
+  const ausstellung = aenderung(
+    (sprache: string) => anfrage(AUSSTELLEN, { body: { sprache } }),
+    () => [alle(PFAD.kalender)],
+  );
   const ausstellen = async () => {
-    const antwort = await aendern.mutate(() =>
-      api<Ausgestellt>("/api/v1/dienstplan/kalender", { body: { sprache: getLocale() } }),
-    );
+    const antwort = await ausstellung.mutate(getLocale());
     setFehler(antwort.ok ? "" : m.fehler_speichern());
-    setNeu(antwort.ok ? (antwort.daten as Ausgestellt) : null);
+    setNeu(antwort.ok ? antwort.daten : null);
   };
   const widerrufen = async () => {
-    const antwort = await aendern.mutate(() =>
-      api("/api/v1/dienstplan/kalender", { method: "DELETE" }),
-    );
+    const antwort = await aendern.mutate(() => api(PFAD.kalender, { method: "DELETE" }));
     setFehler(antwort.ok ? "" : m.fehler_speichern());
     if (antwort.ok) setNeu(null);
   };

@@ -1,13 +1,21 @@
 import { Button, Input } from "@soll/ui";
 import { createFileRoute, useNavigate } from "@tanstack/solid-router";
 import { createSignal, Show } from "solid-js";
-import { api } from "../api.ts";
+import type { oeffentlicheEinladungRouten } from "../../../server/src/routes/einladungen.ts";
+import type { Daten } from "../abfragen/schluessel.ts";
+import { anfrage, api, route } from "../api.ts";
 import { ROLLEN_NAMEN } from "../einrichtung/namen.ts";
 import { m } from "../paraglide/messages.js";
 import { Fehler, KartenSeite } from "../rahmen/karte.tsx";
 import { sitzungNeu } from "../sitzung/sitzung.ts";
 
-type Einladung = { betrieb: string; name: string; rolle: string };
+/** An open invitation by its token, without a session */
+const einladungVon = (token: string) =>
+  route<typeof oeffentlicheEinladungRouten, "/:token">(
+    `/api/v1/einladung/${encodeURIComponent(token)}`,
+  );
+
+type Einladung = Daten<typeof einladungVon>;
 
 const rollenName = (rolle: string) => ROLLEN_NAMEN[rolle as keyof typeof ROLLEN_NAMEN]?.() ?? rolle;
 
@@ -74,13 +82,15 @@ const Annehmen = (props: { token: string; einladung: Einladung }) => {
 
 const EinladungSeite = () => {
   const daten = Route.useLoaderData();
+  const gefunden = () => {
+    const antwort = daten();
+    return antwort.ok ? antwort.daten : undefined;
+  };
   const params = Route.useParams();
   return (
     <KartenSeite titel={m.einladung_titel()}>
-      <Show when={daten().ok && daten()} fallback={<p role="alert">{m.einladung_ungueltig()}</p>}>
-        {(gefunden) => (
-          <Annehmen token={params().token} einladung={(gefunden() as { daten: Einladung }).daten} />
-        )}
+      <Show when={gefunden()} fallback={<p role="alert">{m.einladung_ungueltig()}</p>}>
+        {(einladung) => <Annehmen token={params().token} einladung={einladung()} />}
       </Show>
     </KartenSeite>
   );
@@ -88,5 +98,5 @@ const EinladungSeite = () => {
 
 export const Route = createFileRoute("/einladung/$token")({
   component: EinladungSeite,
-  loader: ({ params }) => api<Einladung>(`/api/v1/einladung/${encodeURIComponent(params.token)}`),
+  loader: ({ params }) => anfrage(einladungVon(params.token)),
 });

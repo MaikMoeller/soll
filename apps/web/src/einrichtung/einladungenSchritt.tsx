@@ -2,14 +2,19 @@ import { MAX_PERSONEN } from "@soll/import";
 import { Button, Icon } from "@soll/ui";
 import { Copy } from "lucide";
 import { createSignal, For, Show } from "solid-js";
-import { api } from "../api.ts";
+import type { einladungRouten } from "../../../server/src/routes/einladungen.ts";
+import type { Daten } from "../abfragen/schluessel.ts";
+import { anfrage, route } from "../api.ts";
 import { m } from "../paraglide/messages.js";
 import { Fehler } from "../rahmen/karte.tsx";
 import { Fuss, SchrittKopf } from "./geruest.tsx";
 import type { Person } from "./mitarbeiterSchritt.tsx";
 import { ROLLEN_NAMEN } from "./namen.ts";
 
-export type Einladung = { einladungId: string; name: string; rolle: Person["rolle"]; link: string };
+/** Links for many people at once, as many as `MAX_PERSONEN` a call */
+const EINLADUNGEN = route<typeof einladungRouten, "/liste", "$post">("/api/v1/einladungen/liste");
+
+export type Einladung = Daten<typeof EINLADUNGEN>["einladungen"][number];
 
 /** A link to pass on; selecting the field or the button copies it */
 export const LinkZeile = (props: { einladung: Einladung }) => {
@@ -85,7 +90,7 @@ export const EinladungenSchritt = (props: {
     let erstellt = props.einladungen;
     while (offen.length > 0) {
       const teil = offen.slice(0, MAX_PERSONEN);
-      const antwort = await api<{ einladungen: Einladung[] }>("/api/v1/einladungen/liste", {
+      const antwort = await anfrage(EINLADUNGEN, {
         body: { personen: teil },
       });
       if (!antwort.ok) {

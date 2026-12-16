@@ -1,9 +1,10 @@
 import { Button, Icon, Input, Table, Tbody, Td, Th, Thead, Tr } from "@soll/ui";
 import { Trash2 } from "lucide";
 import { createSignal, createUniqueId, For, Loading, Show } from "solid-js";
+import type { zugangRouten } from "../../../server/src/routes/zugaenge.ts";
 import { abfrage, aenderung, daten } from "../abfragen/abfrage.ts";
 import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
+import { anfrage, api, route } from "../api.ts";
 import { feld } from "../einrichtung/stil.ts";
 import { m } from "../paraglide/messages.js";
 import { Fehler } from "../rahmen/karte.tsx";
@@ -12,6 +13,7 @@ import { gueltigkeitText, kalendertag, tagVon } from "./text.ts";
 import { GUELTIGKEITEN, type Gueltigkeit, type Zugang } from "./typen.ts";
 
 const AENDERT = () => [alle(PFAD.zugaenge)];
+const NEU = route<typeof zugangRouten, "/", "$post">(PFAD.zugaenge);
 /** A token that expires unless chosen otherwise: a forgotten one ends by itself */
 const VORGABE: Gueltigkeit = 90;
 
@@ -20,8 +22,7 @@ const NeuerZugang = (props: { onAngelegt: (name: string, token: string) => void 
   const id = createUniqueId();
   const [fehler, setFehler] = createSignal("");
   const anlegen = aenderung(
-    (angaben: { name: string; gueltigTage: Gueltigkeit }) =>
-      api<{ token: string }>(PFAD.zugaenge, { body: angaben }),
+    (angaben: { name: string; gueltigTage: Gueltigkeit }) => anfrage(NEU, { body: angaben }),
     AENDERT,
   );
   const senden = async (form: HTMLFormElement) => {
@@ -127,7 +128,7 @@ const Liste = (props: { zugaenge: Zugang[]; widerrufen: (zugang: Zugang) => void
  * rights of one's role. The server refuses the terminal's device with 403, and the section stays away.
  */
 export const Zugaenge = () => {
-  const abgefragt = abfrage<{ zugaenge: Zugang[] }>(ressourcen.zugaenge);
+  const abgefragt = abfrage(ressourcen.zugaenge);
   const liste = () => daten(abgefragt.data)?.zugaenge;
   const [neu, setNeu] = createSignal<{ name: string; token: string } | null>(null);
   const [fehler, setFehler] = createSignal("");

@@ -12,7 +12,7 @@ import {
   nachweisVorschau,
 } from "../modules/projektzeit/index.ts";
 import { type Anfrage, recht } from "./kontext.ts";
-import { antwort, koerper, kontextVon, ungueltig } from "./projektzeit-gemeinsam.ts";
+import { abgelehnt, antwort, koerper, kontextVon, ungueltig } from "./projektzeit-gemeinsam.ts";
 import { buchendePerson } from "./stoppuhr.ts";
 
 /** A report covers a year of working days at most */
@@ -85,7 +85,7 @@ export const stundennachweisRouten = (db: Db, schreibDb: SchreibDb, jetzt: () =>
       const wahl = auswahlVon(db, c, eingabe.data);
       if (!wahl.ok) return c.json({ fehler: wahl.fehler }, wahl.status);
       const vorschau = nachweisVorschau(db, c.get("betriebId"), wahl.auswahl);
-      return vorschau.ok ? c.json(vorschau.wert) : antwort(c, vorschau);
+      return vorschau.ok ? c.json(vorschau.wert) : abgelehnt(c, vorschau.grund);
     })
     .post("/", async (c) => {
       const eingabe = unterschriftSchema.safeParse(await koerper(c));
@@ -99,7 +99,7 @@ export const stundennachweisRouten = (db: Db, schreibDb: SchreibDb, jetzt: () =>
         unterzeichner,
         striche: unterschrift,
       });
-      return antwort(c, ergebnis, 201);
+      return ergebnis.ok ? c.json(ergebnis.wert, 201) : abgelehnt(c, ergebnis.grund);
     })
     .get("/", (c) => c.json({ nachweise: nachweiseLesen(db, c.get("betriebId"), sichtbarFuer(c)) }))
     .get("/:nachweisId", (c) =>

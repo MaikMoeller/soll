@@ -93,6 +93,8 @@ export const EINLADUNG_GUELTIG_MS = 7 * 24 * 60 * 60 * 1000;
 export type Einladung = typeof einladungen.$inferSelect;
 
 type NeueEinladung = { rolle: Rolle; name: string };
+/** A new invitation with its role as asked for, one Soll knows */
+export type NeueEinladungMitToken = { einladung: Einladung & { rolle: Rolle }; token: string };
 
 /**
  * Invitations by link or QR code for people without e-mail, all in one transaction (one or a list
@@ -102,7 +104,7 @@ export const einladungenErstellen = (
   schreibDb: SchreibDb,
   kontext: Kontext,
   personen: readonly NeueEinladung[],
-): { einladung: Einladung; token: string }[] =>
+): NeueEinladungMitToken[] =>
   schreiben(schreibDb, kontext, (s) =>
     personen.map((angaben) => {
       const token = randomBytes(32).toString("base64url");
@@ -115,7 +117,7 @@ export const einladungenErstellen = (
         erstelltVon: kontext.akteur,
         gueltigBis: kontext.jetzt + EINLADUNG_GUELTIG_MS,
       });
-      return { einladung, token };
+      return { einladung: { ...einladung, rolle: angaben.rolle }, token };
     }),
   );
 
@@ -123,8 +125,8 @@ export const einladungErstellen = (
   schreibDb: SchreibDb,
   kontext: Kontext,
   angaben: NeueEinladung,
-): { einladung: Einladung; token: string } =>
-  einladungenErstellen(schreibDb, kontext, [angaben])[0] as { einladung: Einladung; token: string };
+): NeueEinladungMitToken =>
+  einladungenErstellen(schreibDb, kontext, [angaben])[0] as NeueEinladungMitToken;
 
 export type EinladungErgebnis =
   | { ok: true; einladung: Einladung }

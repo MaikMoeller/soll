@@ -19,7 +19,7 @@ export const GRIFF_HINWEIS = "plan-griff-hinweis";
 const BLOCK = "flex w-full min-w-0 flex-col gap-0.5 rounded-sm px-2 py-1.5 text-start";
 
 /** The icon of the worst finding of a shift: a triangle for a Verstoß, a circle for a Hinweis */
-export const BefundIcon = (props: { befunde: readonly PlanBefund[] }) => (
+export const BefundIcon = (props: { befunde: readonly Pick<PlanBefund, "schwere">[] }) => (
   <Show when={props.befunde[0]}>
     {(erster) => (
       <Icon

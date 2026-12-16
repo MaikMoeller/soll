@@ -30,7 +30,7 @@ export const tagQuelle = (anfrage: () => Anfrage, offline?: Offline) => {
     return {
       queryKey: r.schluessel,
       queryFn: async ({ client, queryKey }) => {
-        const neu = await tagHolen(r.pfad, offline, client.getQueryData<Geladen>(queryKey));
+        const neu = await tagHolen(r, offline, client.getQueryData<Geladen>(queryKey));
         setAbstand(neu.abstand);
         setJetzt(Date.now() + neu.abstand);
         return neu;

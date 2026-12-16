@@ -6,7 +6,7 @@ import {
   TABELLE_VORLAGE_CSV,
   tabelleVorlageXlsx,
 } from "@soll/import";
-import { type Context, Hono } from "hono";
+import { type Context, Hono, type TypedResponse } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { Db, SchreibDb } from "../db/oeffnen.ts";
@@ -93,7 +93,13 @@ const VORLAGEN = new Map<string, { typ: string; bytes: () => Uint8Array }>([
 /** base64 of 5 MiB with the JSON around it */
 const MAX_KOERPER = Math.ceil((MAX_BYTES * 4) / 3) + 64 * 1024;
 
-type Gelesen<T> = { ok: true; wert: T } | { ok: false; antwort: Response };
+/**
+ * A body refused, as JSON with its status: a plain `Response` here would hide every answer of the
+ * routes from Hono's types, and so from the web (docs/entwicklung.md, "Daten laden")
+ */
+type Abgelehnt = Response & TypedResponse<{ fehler: string }, 400 | 413 | 422, "json">;
+
+type Gelesen<T> = { ok: true; wert: T } | { ok: false; antwort: Abgelehnt };
 
 /** The body checked: the tool known, the file not too large */
 const eingabeLesen = async <S extends typeof vorschauSchema | typeof uebernahmeSchema>(

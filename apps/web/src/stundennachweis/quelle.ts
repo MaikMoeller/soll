@@ -1,7 +1,10 @@
+import type { stundennachweisRouten } from "../../../server/src/routes/stundennachweise.ts";
 import { abfrage, aenderung, daten } from "../abfragen/abfrage.ts";
 import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
-import type { NachweisKopf, NachweisWahl, Unterzeichnet, Vorschau } from "./typen.ts";
+import { anfrage, route } from "../api.ts";
+import type { NachweisWahl, Unterzeichnet } from "./typen.ts";
+
+const UNTERSCHREIBEN = route<typeof stundennachweisRouten, "/", "$post">(PFAD.nachweise);
 
 /** Signing locks bookings: the stopwatch's days and the reports load again, the preview empties */
 const UNTERSCHREIBEN_AENDERT = [
@@ -15,8 +18,8 @@ const UNTERSCHREIBEN_AENDERT = [
  * is chosen). Read under `<Loading>`.
  */
 export const nachweisQuelle = (wahl: () => NachweisWahl | null) => {
-  const liste = abfrage<{ nachweise: NachweisKopf[] }>(ressourcen.nachweise);
-  const vorschau = abfrage<Vorschau>(() => {
+  const liste = abfrage(ressourcen.nachweise);
+  const vorschau = abfrage(() => {
     const gewaehlt = wahl();
     return gewaehlt ? ressourcen.nachweisVorschau(gewaehlt) : null;
   });
@@ -31,8 +34,8 @@ export type NachweisQuelle = ReturnType<typeof nachweisQuelle>;
 
 /** Signing a report: the preview's `stand` with what the customer gave; resolves with the answer */
 export const nachweisUnterschreiben = () => {
-  const senden = aenderung<NachweisWahl & Unterzeichnet & { stand: string }, NachweisKopf>(
-    (body) => api<NachweisKopf>(PFAD.nachweise, { body }),
+  const senden = aenderung(
+    (body: NachweisWahl & Unterzeichnet & { stand: string }) => anfrage(UNTERSCHREIBEN, { body }),
     () => UNTERSCHREIBEN_AENDERT,
     { immer: true },
   );

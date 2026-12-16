@@ -1,15 +1,28 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import type { betriebRouten } from "../../../server/src/routes/betrieb.ts";
+import type { dienstplanRouten } from "../../../server/src/routes/dienstplan.ts";
+import type { personenRouten } from "../../../server/src/routes/personen.ts";
+import { PFAD, ressourcen } from "../abfragen/schluessel.ts";
+import { anfrage, route } from "../api.ts";
 import { demoAntwort } from "./demoApi.ts";
+
+// the demo answers through `anfrage()` as in the app, with the type the server's route gives
+beforeAll(() => {
+  vi.stubEnv("VITE_DEMO", "1");
+});
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("demoApi", () => {
   test("returns demo business and records a clock-in", async () => {
-    const betrieb = await demoAntwort<{ betriebId: string; name: string }>("/api/v1/betrieb");
+    const betrieb = await anfrage(route<typeof betriebRouten, "/">("/api/v1/betrieb"));
     expect(betrieb.ok).toBe(true);
     if (betrieb.ok) expect(betrieb.daten.name).toBe("Weber Haustechnik");
 
-    const stempel = await demoAntwort<{ ok: boolean }>("/api/v1/arbeitszeit/stempel", {
+    const stempel = await demoAntwort("/api/v1/arbeitszeit/stempel", {
       method: "POST",
       body: { art: "gehen" },
     });
@@ -30,17 +43,17 @@ describe("demoApi", () => {
   // tdd-review finding: `heuteStempeln` (apps/web/src/zeiten/heute.ts) posts to
   // `/api/v1/arbeitszeit/stempelungen`, whereas demoApi.ts only handles `/api/v1/arbeitszeit/stempel`.
   test("POST /api/v1/arbeitszeit/stempelungen appends a stamp to GET /api/v1/arbeitszeit/tag", async () => {
-    const vorher = await demoAntwort<{ stempelungen: unknown[] }>("/api/v1/arbeitszeit/tag");
+    const vorher = await anfrage(ressourcen.tag({}));
     expect(vorher.ok).toBe(true);
     const anzahlVorher = vorher.ok ? vorher.daten.stempelungen.length : 0;
 
-    const stempel = await demoAntwort<{ ok: boolean }>("/api/v1/arbeitszeit/stempelungen", {
+    const stempel = await demoAntwort("/api/v1/arbeitszeit/stempelungen", {
       method: "POST",
       body: { art: "pause_anfang", geraetZeitpunkt: Date.now() },
     });
     expect(stempel.ok).toBe(true);
 
-    const nachher = await demoAntwort<{ stempelungen: unknown[] }>("/api/v1/arbeitszeit/tag");
+    const nachher = await anfrage(ressourcen.tag({}));
     expect(nachher.ok).toBe(true);
     if (nachher.ok) expect(nachher.daten.stempelungen.length).toBe(anzahlVorher + 1);
   });
@@ -49,16 +62,13 @@ describe("demoApi", () => {
   // `TeamAntwort` (`{ monat, jePersonSeit, team: { art: "team", ... } }`), causing `teamZustand`
   // in apps/web/src/auslastung/zustand.ts to return `{ art: "fehler" }`.
   test("GET /api/v1/projektzeit/auslastung matches TeamAntwort shape", async () => {
-    const antwort = await demoAntwort<{
-      monat: string;
-      jePersonSeit: number | null;
-      team?: { art: string; anwesendMinuten: number; abrechenbarMinuten: number };
-    }>("/api/v1/projektzeit/auslastung?monat=2026-10");
+    const antwort = await anfrage(ressourcen.auslastung("2026-10"));
     expect(antwort.ok).toBe(true);
     if (antwort.ok) {
       expect(antwort.daten.team).toBeDefined();
       expect(antwort.daten.team?.art).toBe("team");
-      expect(typeof antwort.daten.team?.anwesendMinuten).toBe("number");
+      const team = antwort.daten.team;
+      expect(typeof ("anwesendMinuten" in team ? team.anwesendMinuten : undefined)).toBe("number");
     }
   });
 
@@ -66,12 +76,7 @@ describe("demoApi", () => {
   // and `regeln: { ausstempeln, monat }` instead of `ErinnerungAnsicht`
   // (`vapidSchluessel`, `mail`, `geraete`, `regeln: { gehenMinuten, pauseVorlauf, monatTag }`).
   test("GET /api/v1/arbeitszeit/erinnerungen matches ErinnerungAnsicht shape", async () => {
-    const antwort = await demoAntwort<{
-      vapidSchluessel?: string;
-      mail?: boolean;
-      geraete?: number;
-      regeln: { gehenMinuten?: number; pauseVorlauf?: number; monatTag?: number };
-    }>("/api/v1/arbeitszeit/erinnerungen");
+    const antwort = await anfrage(ressourcen.erinnerungen());
     expect(antwort.ok).toBe(true);
     if (antwort.ok) {
       expect(typeof antwort.daten.vapidSchluessel).toBe("string");
@@ -86,11 +91,7 @@ describe("demoApi", () => {
   // tdd-review finding: `GET /api/v1/arbeitszeit/datev` returns `beraternummer`/`mandantennummer`
   // and omits `postenarten` instead of `DatevAnsicht` (`beraterNr`, `mandantenNr`, `postenarten`).
   test("GET /api/v1/arbeitszeit/datev matches DatevAnsicht shape", async () => {
-    const antwort = await demoAntwort<{
-      beraterNr?: string | null;
-      mandantenNr?: string | null;
-      postenarten?: string[];
-    }>("/api/v1/arbeitszeit/datev");
+    const antwort = await anfrage(ressourcen.datev());
     expect(antwort.ok).toBe(true);
     if (antwort.ok) {
       expect(antwort.daten).toHaveProperty("beraterNr");
@@ -100,13 +101,9 @@ describe("demoApi", () => {
   });
 
   test("GET /api/v1/projektzeit/stundennachweise/vorschau matches Vorschau shape", async () => {
-    const antwort = await demoAntwort<{
-      kunde: { name: string; nummer: string };
-      auftrag: { name: string; nummer: string };
-      zeilen: unknown[];
-      summeMinuten: number;
-      stand: string;
-    }>("/api/v1/projektzeit/stundennachweise/vorschau?projektId=p1&von=2026-11-26&bis=2026-11-26");
+    const antwort = await anfrage(
+      ressourcen.nachweisVorschau({ projektId: "p1", von: "2026-11-26", bis: "2026-11-26" }),
+    );
     expect(antwort.ok).toBe(true);
     if (antwort.ok) {
       expect(Array.isArray(antwort.daten.zeilen)).toBe(true);
@@ -120,10 +117,7 @@ describe("demoApi", () => {
   // `/api/v1/dienstplan/woche?standortId=...&tag=YYYY-MM-DD`, but `wocheDaten` in demoApi.ts:148-149
   // reads `query.get("jahr")` and `query.get("woche")` instead of `tag`, always returning KW 48.
   test("GET /api/v1/dienstplan/woche honors the tag query parameter", async () => {
-    const antwort = await demoAntwort<{
-      tage: string[];
-      kw: { jahr: number; nummer: number };
-    }>("/api/v1/dienstplan/woche?standortId=st1&tag=2026-12-07");
+    const antwort = await anfrage(ressourcen.woche({ standortId: "st1", tag: "2026-12-07" }));
     expect(antwort.ok).toBe(true);
     if (antwort.ok) {
       expect(antwort.daten.tage).toContain("2026-12-07");
@@ -143,12 +137,7 @@ describe("demoApi", () => {
   });
 
   test("GET /api/v1/personen/:id/angaben returns valid Angaben shape without crashing AngabenDialog", async () => {
-    const antwort = await demoAntwort<{
-      geburtsdatum: string | null;
-      wechselschicht: boolean;
-      abruf: boolean;
-      mutterschutz: unknown[];
-    }>("/api/v1/personen/jonas/angaben");
+    const antwort = await anfrage(ressourcen.angaben("jonas"));
     expect(antwort.ok).toBe(true);
     if (antwort.ok) {
       expect(Array.isArray(antwort.daten.mutterschutz)).toBe(true);
@@ -167,14 +156,14 @@ describe("demoApi", () => {
       abruf: false,
       mutterschutz: [{ von: "2026-11-01", bis: null }],
     };
-    const put = await demoAntwort<typeof gespeichert>("/api/v1/personen/jonas/angaben", {
-      method: "PUT",
-      body: gespeichert,
-    });
+    const put = await anfrage(
+      route<typeof personenRouten, "/:nutzerId/angaben", "$put">("/api/v1/personen/jonas/angaben"),
+      { method: "PUT", body: gespeichert },
+    );
     expect(put.ok).toBe(true);
     if (put.ok) expect(put.daten).toEqual(gespeichert);
 
-    const get = await demoAntwort<typeof gespeichert>("/api/v1/personen/jonas/angaben");
+    const get = await anfrage(ressourcen.angaben("jonas"));
     expect(get.ok).toBe(true);
     if (get.ok) expect(get.daten).toEqual(gespeichert);
   });
@@ -184,13 +173,10 @@ describe("demoApi", () => {
   // POST and passes `url` to `webcalVon(url)` (`url.replace(...)`), crashing with TypeError when
   // `{ ok: true }` is returned.
   test("POST and DELETE /api/v1/dienstplan/kalender issue and revoke a calendar feed link", async () => {
-    const post = await demoAntwort<{
-      abo?: { angelegtAm: number; sprache: string };
-      url?: string;
-    }>("/api/v1/dienstplan/kalender", {
-      method: "POST",
-      body: { sprache: "de" },
-    });
+    const post = await anfrage(
+      route<typeof dienstplanRouten, "/kalender", "$post">(PFAD.kalender),
+      { body: { sprache: "de" } },
+    );
     expect(post.ok).toBe(true);
     if (post.ok) {
       expect(typeof post.daten.url).toBe("string");
@@ -198,16 +184,14 @@ describe("demoApi", () => {
       expect(typeof post.daten.abo?.angelegtAm).toBe("number");
     }
 
-    const aktiv = await demoAntwort<{ abo: { angelegtAm: number } | null }>(
-      "/api/v1/dienstplan/kalender",
-    );
+    const aktiv = await anfrage(ressourcen.kalender());
     expect(aktiv.ok).toBe(true);
     if (aktiv.ok) expect(aktiv.daten.abo).not.toBeNull();
 
     const del = await demoAntwort("/api/v1/dienstplan/kalender", { method: "DELETE" });
     expect(del.ok).toBe(true);
 
-    const nachher = await demoAntwort<{ abo: unknown }>("/api/v1/dienstplan/kalender");
+    const nachher = await anfrage(ressourcen.kalender());
     expect(nachher.ok).toBe(true);
     if (nachher.ok) expect(nachher.daten.abo).toBeNull();
   });

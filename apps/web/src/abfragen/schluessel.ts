@@ -1,10 +1,49 @@
+import type { abwesenheitRouten } from "../../../server/src/routes/abwesenheiten.ts";
+import type { RoutenAntwort } from "../../../server/src/routes/antworttyp.ts";
+import type { auslastungRouten } from "../../../server/src/routes/auslastung.ts";
+import type { betriebRouten } from "../../../server/src/routes/betrieb.ts";
+import type { datevRouten } from "../../../server/src/routes/datev.ts";
+import type { dienstplanRouten } from "../../../server/src/routes/dienstplan.ts";
+import type { erinnerungRouten } from "../../../server/src/routes/erinnerungen.ts";
+import type { habenRouten } from "../../../server/src/routes/haben.ts";
+import type { importRouten } from "../../../server/src/routes/importe.ts";
+import type { kartenRouten } from "../../../server/src/routes/karten.ts";
+import type { kontenRouten } from "../../../server/src/routes/konten.ts";
+import type { kundenRouten } from "../../../server/src/routes/kunden.ts";
+import type { mitgliederRouten } from "../../../server/src/routes/mitglieder.ts";
+import type { modellRouten } from "../../../server/src/routes/modelle.ts";
+import type { monatRouten } from "../../../server/src/routes/monat.ts";
+import type { personenRouten } from "../../../server/src/routes/personen.ts";
+import type { projektRouten } from "../../../server/src/routes/projekte.ts";
+import type { satzRouten } from "../../../server/src/routes/saetze.ts";
+import type { sollquellenRouten } from "../../../server/src/routes/sollquellen.ts";
+import type { standortRouten } from "../../../server/src/routes/standorte.ts";
+import type { stoppuhrRouten } from "../../../server/src/routes/stoppuhr.ts";
+import type { stundennachweisRouten } from "../../../server/src/routes/stundennachweise.ts";
+import type { taetigkeitRouten } from "../../../server/src/routes/taetigkeiten.ts";
+import type { terminalRouten } from "../../../server/src/routes/terminals.ts";
+import type { verfahrensdokuRouten } from "../../../server/src/routes/verfahrensdoku.ts";
+import type { zeitRouten } from "../../../server/src/routes/zeiten.ts";
+import type { zugangRouten } from "../../../server/src/routes/zugaenge.ts";
+import { type Route, route } from "../api.ts";
+
 /**
  * The resources the client asks the API for, each with the key it is cached under and the path it is
  * loaded from (docs/entwicklung.md, "Daten laden"). A key starts with the resource's path, so a write
  * invalidates every variant of a resource (each month, each week) with `alle(PFAD.…)`.
  */
 export type Schluessel = readonly unknown[];
-export type Ressource = { schluessel: Schluessel; pfad: string };
+declare const antwortTyp: unique symbol;
+/** The key of a resource; it carries the type of the answer cached under it (for tsc only) */
+export type SchluesselMitTyp<T> = Schluessel & { readonly [antwortTyp]?: (daten: T) => T };
+/** A resource: the route it is loaded from, with its answer's type, and the key it is cached under */
+export type Ressource<T> = Route<T> & { schluessel: SchluesselMitTyp<T> };
+/** What a resource or a route answers: `Daten<typeof ressourcen.personen>`, `Daten<typeof NEU>` */
+export type Daten<R> = R extends (...argumente: never[]) => Route<infer T>
+  ? T
+  : R extends Route<infer T>
+    ? T
+    : never;
 
 const AZ = "/api/v1/arbeitszeit";
 const ABW = `${AZ}/abwesenheiten`;
@@ -65,72 +104,93 @@ export const PFAD = {
 type Parameter = Record<string, string | undefined>;
 
 /** A resource with query parameters; one left empty is neither asked nor part of the key */
-const mitParametern = (pfad: string, parameter: Parameter): Ressource => {
+const mitParametern = <T>(ziel: Route<T>, parameter: Parameter): Ressource<T> => {
   const gesetzt = Object.entries(parameter).filter(
     (eintrag): eintrag is [string, string] => eintrag[1] !== undefined && eintrag[1] !== "",
   );
   const frage = new URLSearchParams(gesetzt).toString();
   return {
-    schluessel: [pfad, Object.fromEntries(gesetzt)],
-    pfad: frage ? `${pfad}?${frage}` : pfad,
+    ...ziel,
+    schluessel: [ziel.pfad, Object.fromEntries(gesetzt)],
+    pfad: frage ? `${ziel.pfad}?${frage}` : ziel.pfad,
   };
 };
 
-const einfach = (pfad: string): Ressource => ({ schluessel: [pfad], pfad });
+const einfach = <T>(ziel: Route<T>): Ressource<T> => ({ ...ziel, schluessel: [ziel.pfad] });
 
+/*
+ * Each resource names the route on the server that answers it (`route<typeof zeitRouten,
+ * "/personen">`): the type of its data comes from there (docs/entwicklung.md, "Daten laden").
+ */
 export const ressourcen = {
-  personen: () => einfach(PFAD.personen),
-  modelle: () => einfach(PFAD.modelle),
-  sollquellen: () => einfach(PFAD.sollquellen),
+  personen: () => einfach(route<typeof zeitRouten, "/personen">(PFAD.personen)),
+  modelle: () => einfach(route<typeof modellRouten, "/">(PFAD.modelle)),
+  sollquellen: () => einfach(route<typeof sollquellenRouten, "/">(PFAD.sollquellen)),
   tag: (parameter: { datum?: string | undefined; nutzerId?: string | undefined }) =>
-    mitParametern(PFAD.tag, parameter),
+    mitParametern(route<typeof zeitRouten, "/tag">(PFAD.tag), parameter),
   monat: (parameter: { monat: string; nutzerId?: string | undefined }) =>
-    mitParametern(PFAD.monat, parameter),
-  erinnerungen: () => einfach(PFAD.erinnerungen),
-  datev: () => einfach(PFAD.datev),
-  abwesenheiten: () => einfach(PFAD.abwesenheiten),
-  abwesenheitenOffen: () => einfach(PFAD.abwesenheitenOffen),
+    mitParametern(route<typeof monatRouten, "/">(PFAD.monat), parameter),
+  erinnerungen: () => einfach(route<typeof erinnerungRouten, "/">(PFAD.erinnerungen)),
+  datev: () => einfach(route<typeof datevRouten, "/">(PFAD.datev)),
+  abwesenheiten: () => einfach(route<typeof abwesenheitRouten, "/">(PFAD.abwesenheiten)),
+  abwesenheitenOffen: () =>
+    einfach(route<typeof abwesenheitRouten, "/offen">(PFAD.abwesenheitenOffen)),
   abwesenheitenTeam: (parameter: { von: string; bis: string; standortId?: string | undefined }) =>
-    mitParametern(PFAD.abwesenheitenTeam, parameter),
-  konten: (parameter: { nutzerId?: string | undefined }) => mitParametern(PFAD.konten, parameter),
-  standorte: () => einfach(PFAD.standorte),
-  pruefung: () => einfach(PFAD.pruefung),
-  angaben: (nutzerId: string): Ressource => ({
+    mitParametern(route<typeof abwesenheitRouten, "/team">(PFAD.abwesenheitenTeam), parameter),
+  konten: (parameter: { nutzerId?: string | undefined }) =>
+    mitParametern(route<typeof kontenRouten, "/">(PFAD.konten), parameter),
+  standorte: () => einfach(route<typeof standortRouten, "/">(PFAD.standorte)),
+  pruefung: () => einfach(route<typeof betriebRouten, "/pruefung">(PFAD.pruefung)),
+  angaben: (
+    nutzerId: string,
+  ): Ressource<RoutenAntwort<typeof personenRouten, "/:nutzerId/angaben">> => ({
     schluessel: [PFAD.angaben, { nutzerId }],
-    pfad: `/api/v1/personen/${encodeURIComponent(nutzerId)}/angaben`,
+    ...route<typeof personenRouten, "/:nutzerId/angaben">(
+      `/api/v1/personen/${encodeURIComponent(nutzerId)}/angaben`,
+    ),
   }),
-  woche: (parameter: { standortId: string; tag: string }) => mitParametern(PFAD.woche, parameter),
-  vorlagen: () => einfach(PFAD.vorlagen),
-  bedarf: (standortId: string) => mitParametern(PFAD.bedarf, { standortId }),
-  kalender: () => einfach(PFAD.kalender),
-  tausch: () => einfach(PFAD.tausch),
-  kunden: () => einfach(PFAD.kunden),
-  projekte: () => einfach(PFAD.projekte),
-  taetigkeiten: () => einfach(PFAD.taetigkeiten),
-  saetze: () => einfach(PFAD.saetze),
-  satzPersonen: () => einfach(PFAD.satzPersonen),
-  zugaenge: () => einfach(PFAD.zugaenge),
-  mitglieder: () => einfach(PFAD.mitglieder),
-  terminalGeraete: () => einfach(PFAD.terminalGeraete),
-  terminalPersonen: () => einfach(PFAD.terminalPersonen),
-  terminalKarten: () => einfach(PFAD.terminalKarten),
-  stoppuhr: (parameter: { tag?: string | undefined }) => mitParametern(PFAD.stoppuhr, parameter),
-  nachweise: () => einfach(PFAD.nachweise),
+  woche: (parameter: { standortId: string; tag: string }) =>
+    mitParametern(route<typeof dienstplanRouten, "/woche">(PFAD.woche), parameter),
+  vorlagen: () => einfach(route<typeof dienstplanRouten, "/vorlagen">(PFAD.vorlagen)),
+  bedarf: (standortId: string) =>
+    mitParametern(route<typeof dienstplanRouten, "/bedarf">(PFAD.bedarf), { standortId }),
+  kalender: () => einfach(route<typeof dienstplanRouten, "/kalender">(PFAD.kalender)),
+  tausch: () => einfach(route<typeof dienstplanRouten, "/tausch">(PFAD.tausch)),
+  kunden: () => einfach(route<typeof kundenRouten, "/">(PFAD.kunden)),
+  projekte: () => einfach(route<typeof projektRouten, "/">(PFAD.projekte)),
+  taetigkeiten: () => einfach(route<typeof taetigkeitRouten, "/">(PFAD.taetigkeiten)),
+  saetze: () => einfach(route<typeof satzRouten, "/">(PFAD.saetze)),
+  satzPersonen: () => einfach(route<typeof satzRouten, "/personen">(PFAD.satzPersonen)),
+  zugaenge: () => einfach(route<typeof zugangRouten, "/">(PFAD.zugaenge)),
+  mitglieder: () => einfach(route<typeof mitgliederRouten, "/">(PFAD.mitglieder)),
+  terminalGeraete: () => einfach(route<typeof terminalRouten, "/geraete">(PFAD.terminalGeraete)),
+  terminalPersonen: () => einfach(route<typeof terminalRouten, "/personen">(PFAD.terminalPersonen)),
+  terminalKarten: () => einfach(route<typeof kartenRouten, "/">(PFAD.terminalKarten)),
+  stoppuhr: (parameter: { tag?: string | undefined }) =>
+    mitParametern(route<typeof stoppuhrRouten, "/">(PFAD.stoppuhr), parameter),
+  nachweise: () => einfach(route<typeof stundennachweisRouten, "/">(PFAD.nachweise)),
   nachweisVorschau: (parameter: {
     projektId: string;
     von: string;
     bis: string;
     nutzerId?: string | undefined;
-  }) => mitParametern(PFAD.nachweisVorschau, parameter),
-  auslastung: (monat: string) => mitParametern(PFAD.auslastung, { monat }),
-  auslastungPersonen: (monat: string) => mitParametern(PFAD.auslastungPersonen, { monat }),
-  auslastungIch: (monat: string) => mitParametern(PFAD.auslastungIch, { monat }),
-  habenZugang: () => einfach(PFAD.habenZugang),
-  habenKontakte: () => einfach(PFAD.habenKontakte),
+  }) =>
+    mitParametern(
+      route<typeof stundennachweisRouten, "/vorschau">(PFAD.nachweisVorschau),
+      parameter,
+    ),
+  auslastung: (monat: string) =>
+    mitParametern(route<typeof auslastungRouten, "/">(PFAD.auslastung), { monat }),
+  auslastungPersonen: (monat: string) =>
+    mitParametern(route<typeof auslastungRouten, "/personen">(PFAD.auslastungPersonen), { monat }),
+  auslastungIch: (monat: string) =>
+    mitParametern(route<typeof auslastungRouten, "/ich">(PFAD.auslastungIch), { monat }),
+  habenZugang: () => einfach(route<typeof habenRouten, "/zugang">(PFAD.habenZugang)),
+  habenKontakte: () => einfach(route<typeof habenRouten, "/kontakte">(PFAD.habenKontakte)),
   habenBuchungen: (parameter: { projektId: string; von: string; bis: string }) =>
-    mitParametern(PFAD.habenBuchungen, parameter),
-  verfahrensdoku: () => einfach(PFAD.verfahrensdoku),
-  importe: () => einfach(PFAD.importe),
+    mitParametern(route<typeof habenRouten, "/buchungen">(PFAD.habenBuchungen), parameter),
+  verfahrensdoku: () => einfach(route<typeof verfahrensdokuRouten, "/">(PFAD.verfahrensdoku)),
+  importe: () => einfach(route<typeof importRouten, "/">(PFAD.importe)),
 };
 
 /** The key of every variant of a resource, for invalidating after a write */

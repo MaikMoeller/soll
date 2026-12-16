@@ -1,4 +1,4 @@
-import { FARBWERTE, PROJEKT_FARBEN, type ProjektFarbe } from "@soll/arbeitszeit";
+import { farbwert, PROJEKT_FARBEN, type ProjektFarbe } from "@soll/arbeitszeit";
 import { For, Show } from "solid-js";
 import { feld } from "../einrichtung/stil.ts";
 import { m } from "../paraglide/messages.js";
@@ -19,14 +19,17 @@ const NAME: Record<ProjektFarbe, () => string> = {
 export const farbeVon = (projekte: readonly Projekt[], projektId: string | null) =>
   projekte.find((projekt) => projekt.projektId === projektId)?.farbe ?? null;
 
-/** The dot of an order's color beside its name; nothing without a color, as before */
-export const FarbPunkt = (props: { farbe: ProjektFarbe | null | undefined }) => (
-  <Show when={props.farbe}>
-    {(farbe) => (
+/**
+ * The dot of an order's color beside its name; nothing without a color, as before. The server sends
+ * the name as stored, so a name the palette does not have shows no dot, as on the server.
+ */
+export const FarbPunkt = (props: { farbe: string | null | undefined }) => (
+  <Show when={farbwert(props.farbe ?? null)}>
+    {(wert) => (
       <span
         aria-hidden="true"
         class="inline-block size-2.5 shrink-0 rounded-full"
-        style={{ "background-color": FARBWERTE[farbe()] }}
+        style={{ "background-color": wert() }}
       />
     )}
   </Show>
@@ -37,7 +40,7 @@ export const FarbWahl = (props: {
   id?: string;
   name?: string;
   label?: string;
-  wert?: ProjektFarbe | null;
+  wert?: string | null;
   onChange?: (farbe: ProjektFarbe | null) => void;
 }) => (
   <select

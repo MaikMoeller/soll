@@ -1,15 +1,25 @@
 import { createSignal } from "solid-js";
+import type { monatRouten } from "../../../server/src/routes/monat.ts";
 import { abfrage, aenderung } from "../abfragen/abfrage.ts";
-import { alle, PFAD, ressourcen } from "../abfragen/schluessel.ts";
-import { api } from "../api.ts";
+import { alle, type Daten, PFAD, ressourcen } from "../abfragen/schluessel.ts";
+import { type Antwort, anfrage, route } from "../api.ts";
 import { m } from "../paraglide/messages.js";
-import type { Person } from "../zeiten/typen.ts";
 import { MAIL } from "./stand.tsx";
 import { FEHLER } from "./text.ts";
-import type { MonatAnsicht } from "./typen.ts";
 import { vormonat } from "./zeilen.ts";
 
-type Schritt = { pfad: string; body: unknown };
+const BESTAETIGEN = route<typeof monatRouten, "/bestaetigen", "$post">(`${PFAD.monat}/bestaetigen`);
+export const ABSCHLIESSEN = route<typeof monatRouten, "/abschliessen", "$post">(
+  `${PFAD.monat}/abschliessen`,
+);
+
+/** A step on the month: confirming it or closing it */
+type Schritt =
+  | { art: "bestaetigen"; body: { monat: string } }
+  | { art: "abschliessen"; body: { monat: string; nutzerId: string } };
+
+/** What a step answers: the month as it is now, after closing with what became of the mail */
+export type Gemeldet = Daten<typeof BESTAETIGEN> | Daten<typeof ABSCHLIESSEN>;
 
 /** What a step changes: the month, the days it closes or counters, and the overtime (S-402) */
 export const MONAT_AENDERT = [alle(PFAD.monat), alle(PFAD.tag), alle(PFAD.konten)];
@@ -23,10 +33,8 @@ export const monatQuelle = () => {
   const [nutzerId, setNutzerId] = createSignal<string | undefined>(undefined);
   const [fehler, setFehler] = createSignal("");
   const [meldung, setMeldung] = createSignal("");
-  const personen = abfrage<{ personen: Person[] }>(ressourcen.personen);
-  const ansicht = abfrage<MonatAnsicht>(() =>
-    ressourcen.monat({ monat: monat(), nutzerId: nutzerId() }),
-  );
+  const personen = abfrage(ressourcen.personen);
+  const ansicht = abfrage(() => ressourcen.monat({ monat: monat(), nutzerId: nutzerId() }));
   /** another person or month: what a step reported belongs to the one before */
   const waehlen =
     <T>(setzen: (wert: T) => void) =>
@@ -35,17 +43,19 @@ export const monatQuelle = () => {
       setFehler("");
       setzen(wert);
     };
-  const nachSchritt = (daten: unknown) => {
-    const neu = daten as MonatAnsicht & { mail?: string };
+  const nachSchritt = (daten: Gemeldet) => {
     setFehler("");
-    setMeldung(neu.mail ? (MAIL[neu.mail] ?? (() => ""))() : "");
+    setMeldung("mail" in daten ? (MAIL[daten.mail] ?? (() => ""))() : "");
   };
   const senden = aenderung(
-    (schritt: Schritt) => api<MonatAnsicht>(schritt.pfad, { body: schritt.body }),
+    (schritt: Schritt): Promise<Antwort<Gemeldet>> =>
+      schritt.art === "bestaetigen"
+        ? anfrage(BESTAETIGEN, { body: schritt.body })
+        : anfrage(ABSCHLIESSEN, { body: schritt.body }),
     () => MONAT_AENDERT,
   );
-  const schritt = async (pfad: string, body: unknown) => {
-    const antwort = await senden.mutate({ pfad, body });
+  const schritt = async (auftrag: Schritt) => {
+    const antwort = await senden.mutate(auftrag);
     if (!antwort.ok) return setFehler((FEHLER[antwort.fehler] ?? (() => m.fehler_speichern()))());
     nachSchritt(antwort.daten);
   };

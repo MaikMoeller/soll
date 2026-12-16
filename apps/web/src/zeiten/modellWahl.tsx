@@ -6,8 +6,6 @@ import { feld } from "../einrichtung/stil.ts";
 import { m } from "../paraglide/messages.js";
 import { Fehler } from "../rahmen/karte.tsx";
 
-type Modell = { modellId: string; name: string };
-
 /** What a new model changes: the person's model, and the target of their days and months */
 const MODELL_AENDERT = [alle(PFAD.personen), alle(PFAD.tag), alle(PFAD.monat)];
 
@@ -18,7 +16,7 @@ const MODELL_AENDERT = [alle(PFAD.personen), alle(PFAD.tag), alle(PFAD.monat)];
 export const ModellWahl = (props: { nutzerId: string; modellId: string | null }) => {
   const id = createUniqueId();
   const [fehler, setFehler] = createSignal("");
-  const modelle = abfrage<{ modelle: Modell[] }>(ressourcen.modelle);
+  const modelle = abfrage(ressourcen.modelle);
   const zuweisen = aenderung(
     (wahl: { nutzerId: string; modellId: string }) =>
       api(`/api/v1/arbeitszeit/personen/${wahl.nutzerId}/modell`, {

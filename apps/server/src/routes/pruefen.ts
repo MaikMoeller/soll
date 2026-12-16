@@ -21,7 +21,7 @@ export const pruefRouten = (db: Db, now: () => number) =>
     const eingabe = pruefSchema.safeParse(await c.req.json().catch(() => null));
     if (!eingabe.success) return c.json({ fehler: "ungueltig" }, 400);
     const betrieb = betriebLesen(db, eingabe.data.betriebId);
-    if (!betrieb) return c.json({ ergebnis: "unbekannt" });
+    if (!betrieb) return c.json({ ergebnis: "unbekannt" as const });
     const pruefung = pruefwertEinesMonats(db, betrieb.betriebId, eingabe.data.pruefwert, now());
     if (!("nutzerId" in pruefung)) return c.json({ ...pruefung, betrieb: betrieb.name });
     const { nutzerId, ...rest } = pruefung;

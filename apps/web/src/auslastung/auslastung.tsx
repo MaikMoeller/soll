@@ -10,7 +10,6 @@ import { AuslastungPersonenChart } from "./auslastungChart.tsx";
 import { AuslastungWerte } from "./balken.tsx";
 import { PersonenTabelle } from "./personen.tsx";
 import { JePersonSchalter } from "./schalter.tsx";
-import type { IchAntwort, PersonenAntwort, TeamAntwort } from "./typen.ts";
 import { teamZustand } from "./zustand.ts";
 
 /** Owner and planner see the team and the people (rollen.ts on the server checks it again) */
@@ -23,7 +22,7 @@ export const jePersonAn = () => (aktuellerBetrieb()?.auswertungJePersonSeit ?? n
 
 /** The team's month: the numbers, or why there are none (too few people, a running month) */
 const Team = (props: { monat: Monat }) => {
-  const team = abfrage<TeamAntwort>(() => ressourcen.auslastung(props.monat));
+  const team = abfrage(() => ressourcen.auslastung(props.monat));
   const zustand = () => teamZustand(team.data);
   const werte = () => {
     const z = zustand();
@@ -53,7 +52,7 @@ const Team = (props: { monat: Monat }) => {
 
 /** Every person of the month, while the business has switched it on */
 const Personen = (props: { monat: Monat }) => {
-  const personen = abfrage<PersonenAntwort>(() => ressourcen.auslastungPersonen(props.monat));
+  const personen = abfrage(() => ressourcen.auslastungPersonen(props.monat));
   const liste = () => daten(personen.data)?.personen ?? [];
   return (
     <>
@@ -66,7 +65,7 @@ const Personen = (props: { monat: Monat }) => {
 
 /** One's own month, while the business has switched the view per person on */
 const Eigene = (props: { monat: Monat }) => {
-  const ich = abfrage<IchAntwort>(() => ressourcen.auslastungIch(props.monat));
+  const ich = abfrage(() => ressourcen.auslastungIch(props.monat));
   return (
     <>
       <Show when={daten(ich.data)?.eigene}>{(eigene) => <AuslastungWerte werte={eigene()} />}</Show>

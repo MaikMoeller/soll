@@ -58,7 +58,8 @@ export const Wert = (props: {
 
 const urlaubFortschritt = (u: Urlaub): number | null => {
   if (!u.ok) return null;
-  const gesamt = u.toepfe?.reduce((s, t) => s + t.anspruchHalbtage, 0) ?? 0;
+  const toepfe = "toepfe" in u ? u.toepfe : [];
+  const gesamt = toepfe.reduce((s, t) => s + t.anspruchHalbtage, 0);
   if (gesamt > 0) return Math.round((u.restHalbtage / gesamt) * 100);
   const basis = u.restHalbtage + u.geplantHalbtage;
   return basis > 0 ? Math.round((u.restHalbtage / basis) * 100) : null;
@@ -71,7 +72,7 @@ const Stand = (props: { k: KontenDaten; zusatz?: JSX.Element }) => {
   const zeilen = () => {
     const u = urlaub();
     if (!u.ok) return [];
-    return befundZeilen(u.befunde ?? []);
+    return befundZeilen("befunde" in u ? u.befunde : []);
   };
   const ueberTon = (): keyof typeof WERT_TON => {
     const u = ueber();
@@ -107,11 +108,10 @@ const Stand = (props: { k: KontenDaten; zusatz?: JSX.Element }) => {
       </dl>
       <Show when={ueber().ok}>
         <UeberstundenChart
-          verlauf={
-            ueber().ok
-              ? (ueber() as { verlauf?: { monat: string; saldoMinuten: number }[] }).verlauf
-              : undefined
-          }
+          verlauf={(() => {
+            const u = ueber();
+            return u.ok && "verlauf" in u ? u.verlauf : undefined;
+          })()}
         />
       </Show>
       <Show when={zeilen().length > 0}>
@@ -229,7 +229,7 @@ export const Konten = (props: {
 }) => {
   const [nutzerId, setNutzerId] = createSignal<string | undefined>(undefined);
   const [meldung, setMeldung] = createSignal("");
-  const konten = abfrage<KontenDaten>(() => ressourcen.konten({ nutzerId: nutzerId() }));
+  const konten = abfrage(() => ressourcen.konten({ nutzerId: nutzerId() }));
   const k = () => daten(konten.data);
   const waehlen = (id: string) => {
     setMeldung("");

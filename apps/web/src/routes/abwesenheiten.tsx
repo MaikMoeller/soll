@@ -13,7 +13,6 @@ import { Konten } from "../konten/konten.tsx";
 import { m } from "../paraglide/messages.js";
 import { Fehler } from "../rahmen/karte.tsx";
 import { Seite } from "../rahmen/seite.tsx";
-import type { Person } from "../zeiten/typen.ts";
 
 /**
  * Abwesenheiten (S-401, S-402): the accounts, a request, a sickness report, one's own absences, the
@@ -22,7 +21,7 @@ import type { Person } from "../zeiten/typen.ts";
 const Abwesenheiten = () => {
   const q = abwesenheitQuelle();
   // whoever sees all times picks whose accounts; for everyone else the answer is a refusal
-  const personen = abfrage<{ personen: Person[] }>(ressourcen.personen);
+  const personen = abfrage(ressourcen.personen);
   /** one's own absences as loaded; the first load suspends to the Loading below */
   const liste = () => daten(q.liste.data);
   return (
