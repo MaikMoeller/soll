@@ -1,4 +1,11 @@
-import { type Stempelart, tagesstand } from "@soll/arbeitszeit";
+import {
+  arbeitstage,
+  monatVon,
+  plusTage,
+  type Stempelart,
+  tagesstand,
+  wochenbeginn,
+} from "@soll/arbeitszeit";
 import type { Daten, ressourcen } from "../abfragen/schluessel.ts";
 import type { Antwort } from "../api.ts";
 import { demoBereichGet } from "./demoBereiche.ts";
@@ -114,6 +121,42 @@ const monatDaten = (monat: string): Daten<R["monat"]> => ({
   },
 });
 
+/** The week of the demo from the days of its months, each weekday with the model's 7:48 */
+const wocheDaten = (tag: string): Daten<R["arbeitswoche"]> => {
+  const montag = wochenbeginn(tag);
+  const tage = Array.from({ length: 7 }, (_, index) => plusTage(montag, index));
+  const aufzeichnungen = tage.map(
+    (t) =>
+      monatDaten(monatVon(t)).inhalt.tage.find((a) => a.tag === t) ?? {
+        tag: t,
+        modellMinuten: null,
+        stempel: [],
+      },
+  );
+  const gelesen = arbeitstage(
+    aufzeichnungen.flatMap((a) => a.stempel.map(([art, zeitpunkt]) => ({ art, zeitpunkt }))),
+    Date.now(),
+  );
+  const istMinuten = (gelesen.ok ? gelesen.wert : []).reduce((s, t) => s + t.arbeitsMinuten, 0);
+  const sollMinuten = 5 * 468;
+  return {
+    montag,
+    nutzerId: zustand.betrieb.nutzerId,
+    name: "Jonas Weber",
+    aufzeichnungen,
+    befunde: [],
+    tage: tage.map((t, index) => ({
+      tag: t,
+      sollMinuten: index < 5 ? 468 : 0,
+      feiertag: null,
+      gutschriftMinuten: 0,
+    })),
+    summen: { sollMinuten, istMinuten, saldoMinuten: istMinuten - sollMinuten },
+    nichtHinterlegt: [],
+    geaenderteTage: [],
+  };
+};
+
 const getProjektzeitAntwort = (pfad: string, query: URLSearchParams): unknown => {
   if (pfad === "/api/v1/projektzeit/kunden")
     return { kunden: DEMO_KUNDEN } satisfies Daten<R["kunden"]>;
@@ -178,6 +221,7 @@ const getAntwort = (pfad: string, query: URLSearchParams): unknown => {
     return { quellen: [], fruehestens: null } satisfies Daten<R["sollquellen"]>;
   if (pfad === "/api/v1/arbeitszeit/tag") return tagDaten(query.get("datum") ?? heuteTag());
   if (pfad === "/api/v1/arbeitszeit/monat") return monatDaten(query.get("monat") ?? "2026-11");
+  if (pfad === "/api/v1/arbeitszeit/woche") return wocheDaten(query.get("tag") ?? heuteTag());
   if (pfad === "/api/v1/arbeitszeit/abwesenheiten")
     return {
       nutzerId: "jonas",

@@ -1,9 +1,17 @@
-import { istTag, tagInBerlin } from "@soll/arbeitszeit";
+import {
+  beginnInBerlin,
+  istTag,
+  plusTage,
+  type Tag,
+  tagInBerlin,
+  wochenbeginn,
+} from "@soll/arbeitszeit";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { darf } from "../auth/rollen.ts";
 import type { Db, SchreibDb } from "../db/oeffnen.ts";
 import {
+  aenderungenIn,
   hatStempelungen,
   lueckenVon,
   modellAm,
@@ -14,8 +22,10 @@ import {
   stempelEntfernen,
   stempeln,
   tagLesen,
+  wocheJetzt,
 } from "../modules/arbeitszeit/index.ts";
 import { mitgliederMitNamen, mitgliedschaftVon, namenVon } from "../modules/mitglieder/index.ts";
+import { inhaltSicht, siehtGesundheit } from "./abwesenheit-sicht.ts";
 import { type Anfrage, recht } from "./kontext.ts";
 import { geraeteRouten, offlineRouten, signaturFehler, signiertSchema } from "./offline.ts";
 import { antwort, art, koerper, kontextVon, zeitpunkt } from "./stempel-antwort.ts";
@@ -37,6 +47,9 @@ export const zuordnungSchema = z
   .strict();
 export const tagSchema = z
   .object({ datum: z.string().refine(istTag).optional(), nutzerId: id.optional() })
+  .strict();
+export const wocheSchema = z
+  .object({ tag: z.string().refine(istTag).optional(), nutzerId: id.optional() })
   .strict();
 
 type Person =
@@ -74,27 +87,99 @@ export const person = (
 export const liestEigene = (db: Db, c: Context<Anfrage>) =>
   darf(c.get("rolle"), "stempeln") || hatStempelungen(db, c.get("betriebId"), c.get("nutzerId"));
 
-/** A day of a person with the names of who changed what */
+/**
+ * The days from `von` to `bis` with a change by hand, so the month and the week mark them
+ * (DESIGN.md, "Kontrolle sichtbar machen")
+ */
+export const geaenderteTage = (db: Db, betriebId: string, nutzerId: string, von: Tag, bis: Tag) =>
+  [
+    ...new Set(
+      aenderungenIn(
+        db,
+        betriebId,
+        nutzerId,
+        beginnInBerlin(von),
+        beginnInBerlin(plusTage(bis, 1)),
+      ).flatMap((aenderung) =>
+        [aenderung.vorher, aenderung.nachher].flatMap((stempel) =>
+          stempel === null ? [] : [tagInBerlin(stempel.zeitpunkt)],
+        ),
+      ),
+    ),
+  ]
+    .filter((tag) => tag >= von && tag <= bis)
+    .sort();
+
+/**
+ * The week of a person from Monday (#139): its days' records and findings as the month shows them,
+ * sickness only as „abwesend“ for whoever may not see it (Art. 9 DSGVO), each day's Soll and the sums
+ */
+const wocheAntwort = (
+  db: Db,
+  c: Context<Anfrage>,
+  nutzerId: string,
+  tag: string,
+  jetzt: number,
+) => {
+  const woche = wocheJetzt(db, c.get("betriebId"), nutzerId, wochenbeginn(tag), jetzt);
+  const gesundheit = siehtGesundheit(c, nutzerId);
+  const inWoche = new Set<string>(woche.tage.map((t) => t.tag));
+  const inhalte = woche.inhalte.map((inhalt) => inhaltSicht(inhalt, gesundheit));
+  const befunde = inhalte
+    .flatMap((inhalt) => inhalt.befunde)
+    .filter((befund) => befund.tage.some((t) => inWoche.has(t)));
+  return {
+    montag: woche.montag,
+    nutzerId,
+    name: namenVon(db, [nutzerId]).get(nutzerId) ?? "",
+    aufzeichnungen: inhalte.flatMap((inhalt) => inhalt.tage).filter((t) => inWoche.has(t.tag)),
+    // a finding over a period in both months of the week is the same finding once
+    befunde: [...new Map(befunde.map((befund) => [JSON.stringify(befund), befund])).values()],
+    tage: woche.tage,
+    summen: woche.summen,
+    nichtHinterlegt: woche.nichtHinterlegt,
+    geaenderteTage: geaenderteTage(
+      db,
+      c.get("betriebId"),
+      nutzerId,
+      woche.montag,
+      plusTage(woche.montag, 6),
+    ),
+  };
+};
+
+/** A day and a week of a person, the day with the names of who changed what */
 const tagRouten = (db: Db, jetzt: () => number) =>
-  new Hono<Anfrage>().get("/tag", (c) => {
-    const eingabe = tagSchema.safeParse(c.req.query());
-    if (!eingabe.success) return c.json({ fehler: "ungueltig" }, 400);
-    const wer = person(db, c, eingabe.data.nutzerId, "zeiten:alle");
-    if (!wer.ok) return c.json({ fehler: wer.fehler }, wer.status);
-    if (wer.nutzerId === c.get("nutzerId") && !liestEigene(db, c))
-      return c.json({ fehler: "keine_berechtigung" }, 403);
-    const ansicht = tagLesen(db, c.get("betriebId"), wer.nutzerId, eingabe.data.datum, jetzt());
-    if (!ansicht) return c.json({ fehler: "ungueltig" }, 400);
-    const namen = namenVon(db, [wer.nutzerId, ...ansicht.aenderungen.map((a) => a.von)]);
-    return c.json({
-      ...ansicht,
-      // gaps in the numbers of the person's devices (S-305), for the person and whoever reads them
-      luecken: lueckenVon(db, c.get("betriebId"), wer.nutzerId),
-      nutzerId: wer.nutzerId,
-      name: namen.get(wer.nutzerId) ?? "",
-      aenderungen: ansicht.aenderungen.map((a) => ({ ...a, vonName: namen.get(a.von) ?? "" })),
+  new Hono<Anfrage>()
+    .get("/woche", (c) => {
+      const eingabe = wocheSchema.safeParse(c.req.query());
+      if (!eingabe.success) return c.json({ fehler: "ungueltig" }, 400);
+      const wer = person(db, c, eingabe.data.nutzerId, "zeiten:alle");
+      if (!wer.ok) return c.json({ fehler: wer.fehler }, wer.status);
+      if (wer.nutzerId === c.get("nutzerId") && !liestEigene(db, c))
+        return c.json({ fehler: "keine_berechtigung" }, 403);
+      const tag = eingabe.data.tag ?? tagInBerlin(jetzt());
+      return c.json(wocheAntwort(db, c, wer.nutzerId, tag, jetzt()));
+    })
+    .get("/tag", (c) => {
+      const eingabe = tagSchema.safeParse(c.req.query());
+      if (!eingabe.success) return c.json({ fehler: "ungueltig" }, 400);
+      const wer = person(db, c, eingabe.data.nutzerId, "zeiten:alle");
+      if (!wer.ok) return c.json({ fehler: wer.fehler }, wer.status);
+      if (wer.nutzerId === c.get("nutzerId") && !liestEigene(db, c))
+        return c.json({ fehler: "keine_berechtigung" }, 403);
+      const ansicht = tagLesen(db, c.get("betriebId"), wer.nutzerId, eingabe.data.datum, jetzt());
+      if (!ansicht) return c.json({ fehler: "ungueltig" }, 400);
+      const namen = namenVon(db, [wer.nutzerId, ...ansicht.aenderungen.map((a) => a.von)]);
+      return c.json({
+        ...ansicht,
+        // gaps in the numbers of the person's devices (S-305), for the person and whoever reads them
+        luecken: lueckenVon(db, c.get("betriebId"), wer.nutzerId),
+        nutzerId: wer.nutzerId,
+        name: namen.get(wer.nutzerId) ?? "",
+        aenderungen: ansicht.aenderungen.map((a) => ({ ...a, vonName: namen.get(a.von) ?? "" })),
+      });
     });
-  });
 
 /** Stamping live, adding, changing and removing stamps with a reason */
 const stempelRouten = (db: Db, schreibDb: SchreibDb, jetzt: () => number) =>
