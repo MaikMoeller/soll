@@ -74,8 +74,7 @@ export const importDatei = async (
   if (!zeile) return { ok: false, grund: "unbekannt" };
   const zustand = await speicher.pruefen(zeile.dateiSha256);
   // the answer of the API keeps its ASCII spelling
-  if (zustand === "beschädigt") return { ok: false, grund: "beschaedigt" };
-  if (zustand === "fehlt") return { ok: false, grund: "fehlt" };
+  if (zustand !== "ok") return { ok: false, grund: zustand === "fehlt" ? "fehlt" : "beschaedigt" };
   return {
     ok: true,
     name: zeile.dateiName,
