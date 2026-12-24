@@ -128,3 +128,38 @@ test("the orders without a customer lead to the tab of the customers @phone", as
     "true",
   );
 });
+
+test("Heute counts an archived customer as none @phone", async ({ page }) => {
+  await betriebAnlegen(page, FREELANCER);
+  await page.goto("/projekte?reiter=kunden");
+  await page.getByRole("button", { name: t("kunde_anlegen") }).click();
+  const kunde = page.getByRole("dialog", { name: t("kunde_anlegen") });
+  await kunde.getByLabel(t("kunde_name")).fill("Bäckerei Harms");
+  await kunde.getByRole("button", { name: t("kunde_anlegen") }).click();
+  await expect(kunde).toHaveCount(0);
+  const archivieren = t("archivieren").replace("{name}", "Bäckerei Harms");
+  await page.getByRole("button", { name: archivieren }).click();
+  await expect(page.getByRole("row", { name: /Bäckerei Harms/ })).toContainText(t("archiviert"));
+
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: t("kunde_erster") })).toBeVisible();
+  await expect(page.getByRole("link", { name: t("auftrag_erster") })).toHaveCount(0);
+});
+
+test("the buttons of the empty screens are large enough to tap @phone", async ({
+  page,
+  isMobile,
+}) => {
+  // DESIGN.md asks for 44 px on the phone; at the desktop they keep the height of every button
+  const height = isMobile ? 44 : 36;
+  await betriebAnlegen(page, FREELANCER);
+  for (const [path, name] of [
+    ["/", t("kunde_erster")],
+    ["/projekte", t("kunde_anlegen")],
+  ] as const) {
+    await page.goto(path);
+    const link = page.getByRole("link", { name });
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox())?.height, path).toBeGreaterThanOrEqual(height);
+  }
+});
