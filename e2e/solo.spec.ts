@@ -163,3 +163,27 @@ test("the buttons of the empty screens are large enough to tap @phone", async ({
     expect((await link.boundingBox())?.height, path).toBeGreaterThanOrEqual(height);
   }
 });
+
+test("an external in a business without employees gets no next step @phone", async ({
+  page,
+  browser,
+}, info) => {
+  await betriebAnlegen(page, FREELANCER);
+  const erika = await zweiterBrowser(browser, info);
+  await einladungAnnehmen(page, erika, "Erika Extern", "extern");
+  await erika.goto("/");
+  await expect(erika.getByRole("heading", { name: t("stoppuhr_titel") })).toBeVisible();
+  await erika.waitForLoadState("networkidle");
+  await expect(erika.getByRole("link", { name: t("kunde_erster") })).toHaveCount(0);
+  await erika.close();
+});
+
+test("no next step while the customers could not be loaded", async ({ page }) => {
+  await betriebAnlegen(page, FREELANCER);
+  await page.route("**/api/v1/projektzeit/kunden", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: t("stoppuhr_titel") })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("link", { name: t("kunde_erster") })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: t("auftrag_erster") })).toHaveCount(0);
+});
