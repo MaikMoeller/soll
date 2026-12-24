@@ -1,7 +1,6 @@
 import {
   aktuellerTag,
   beginnInBerlin,
-  minutenAmWochentag,
   plusTage,
   stempelungenAm,
   type Tag,
@@ -10,9 +9,11 @@ import {
   tagInBerlin,
 } from "@soll/arbeitszeit";
 import type { Db } from "../../db/oeffnen.ts";
+import { abgeschlossenerInhalt } from "./abschluss.ts";
+import { abwesenheitstage } from "./abwesenheiten/lesen.ts";
 import { type Aenderung, aenderungenIn } from "./aenderungen.ts";
-import { planSollAmTag } from "./sollquellen.ts";
 import { type Stempel, stempelungenIn } from "./stempelungen.ts";
+import { tageswerte, tageswerteDesInhalts } from "./tageswerte.ts";
 import { modellAm } from "./zuordnungen.ts";
 
 /** A working day of one person as Heute and the times of a day show it (S-304) */
@@ -20,8 +21,12 @@ export type TagAnsicht = {
   tag: Tag;
   /** the server's clock when it answered, so the app counts on from there */
   jetzt: number;
-  /** from the person's working-time model; null: nicht hinterlegt */
+  /** the day's Soll by R-33: 0 on a holiday; null: nicht hinterlegt */
   sollMinuten: number | null;
+  /** the holiday at the place on a day with model minutes */
+  feiertag: string | null;
+  /** the minutes the day's absences credit to Ist */
+  gutschriftMinuten: number;
   /** whether the person's model on this day enables automatic statutory break deduction */
   pausenabzug: boolean;
   stand: Tagesstand;
@@ -82,11 +87,21 @@ export const tagLesen = (
       gehoertZumTag(aenderung.vorher) ||
       gehoertZumTag(aenderung.nachher),
   );
-  const planSoll = planSollAmTag(db, betriebId, nutzerId, tag);
+  // an open sickness counts up to today, as in the week and the month
+  const abwesenheiten = abwesenheitstage(db, betriebId, nutzerId, tag, tag, tagInBerlin(jetzt));
+  // a day of a closed month as the closed month shows it
+  const geschlossen = abgeschlossenerInhalt(db, betriebId, nutzerId, tag);
+  const wert = (
+    geschlossen
+      ? tageswerteDesInhalts(db, betriebId, geschlossen)
+      : tageswerte(db, betriebId, nutzerId, [tag], abwesenheiten)
+  ).find((tageswert) => tageswert.tag === tag);
   return {
     tag,
     jetzt,
-    sollMinuten: planSoll ?? (modell === null ? null : minutenAmWochentag(modell.sollMinuten, tag)),
+    sollMinuten: wert?.sollMinuten ?? null,
+    feiertag: wert?.feiertag ?? null,
+    gutschriftMinuten: wert?.gutschriftMinuten ?? 0,
     pausenabzug,
     stand: stand.wert,
     stempelungen: amTag,

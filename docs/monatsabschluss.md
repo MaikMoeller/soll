@@ -20,10 +20,19 @@ der Datenbank vorbei macht.
 
 ## Ablauf
 
-Unter **Zeiten → Monatsabschluss** steht der Vormonat: jeder Tag mit Beginn, Ende, Pause, Dauer und
-Befund mit Norm, darunter Soll, Ist und Saldo. Tage mit einer Änderung von Hand tragen die Marke
-„Geändert“; wer was wann und warum geändert hat, steht wie bisher am Tag unter **Zeiten**, den ein
-Klick auf den Tag öffnet.
+Unter **Zeiten → Monatsabschluss** steht der Vormonat: oben Soll, Ist und Saldo, darunter die Tage mit
+Arbeit, Feiertag, Abwesenheit, geplanter Schicht, Befund oder Änderung, mit Beginn, Ende, Pause, Dauer,
+Soll, Saldo und Befund mit Norm. Soll und Saldo eines Tages folgen
+[R-33](regeln.md#r-33-soll-ist-und-uberstundenkonto): Ein Feiertag hat beim Arbeitszeitmodell Soll 0 und
+steht mit seinem Namen da, die Gutschrift eines Urlaubs- oder Kranktags zählt in der Dauer mit und ist
+als Gutschrift markiert. Das Soll der übrigen Tage steht nur in der Summe; Gegeneinträge stehen unter der Tabelle. Tage mit
+einer Änderung von Hand tragen die Marke „Geändert“; wer was wann und warum geändert hat, steht am Tag
+unter **Zeiten**, den ein Klick auf den Tag öffnet.
+
+Der Standort und der Beginn der Beschäftigung gehören nicht zum abgeschlossenen Inhalt. Ändern sie sich
+nach dem Abschluss so, dass die Tage nicht mehr zu den Summen passen, zeigen Tabelle, Stundenzettel
+und der Tag unter **Zeiten** die Minuten, die der Abschluss festgehalten hat, ohne Feiertag und
+Gutschrift. Tage, die beim Abschluss „nicht hinterlegt“ waren, bleiben es.
 
 1. **Die Person bestätigt** ihren Monat mit **Monat bestätigen**. Ändert sich danach noch etwas an
    ihren Aufzeichnungen, gilt die Bestätigung nicht mehr („Bestätigung gilt nicht mehr: seitdem
@@ -84,9 +93,13 @@ abgeschlossenen Monats als Korrektur, nicht als Abweichung.
 ## Stundenzettel
 
 Der Stundenzettel ist ein PDF (A4, Deutsch) mit den Tagen und ihren genehmigten Abwesenheiten
-(Urlaub, krank, halber Tag), Soll, Ist und Saldo, den Befunden mit Norm, den Gegeneinträgen, im Monat eines Stichtags dem Startsaldo von Überstunden und Resturlaub ([Salden zum Stichtag](konten.md#salden-zum-stichtag), vom Prüfwert gedeckt), wer bestätigt und wer abgeschlossen hat, und dem Prüfwert. Jede Person
+(Urlaub, krank, halber Tag), Soll, Ist und Saldo je Tag wie in der Tabelle (Feiertag nach R-33 mit Namen, Gutschrift in der Dauer und als Hinweis), den Befunden mit Norm, den Gegeneinträgen, im Monat eines Stichtags dem Startsaldo von Überstunden und Resturlaub ([Salden zum Stichtag](konten.md#salden-zum-stichtag), vom Prüfwert gedeckt), wer bestätigt und wer abgeschlossen hat, und dem Prüfwert. Jede Person
 lädt ihn jederzeit unter **Stundenzettel (PDF)** herunter; vor dem Abschluss ist er als Entwurf
 gekennzeichnet und trägt noch keinen Prüfwert.
+
+Soll rechnet die Tageszeilen bei jedem Herunterladen neu, auch für abgeschlossene Monate. Ein erneut
+heruntergeladener Zettel kann deshalb anders aussehen als der damals verschickte; der gespeicherte
+Inhalt des Abschlusses und der Prüfwert bleiben unverändert.
 
 Beim Abschluss schickt Soll den Stundenzettel per Mail an die Person, wenn die Instanz Mail
 eingerichtet hat und die Person eine E-Mail-Adresse hat (wer per Link ohne E-Mail eingeladen
@@ -190,7 +203,7 @@ Arbeitszeit aus ist; die Prüfseite liegt außerhalb davon.
 
 | Endpunkt | Was | Wer |
 | --- | --- | --- |
-| `GET /monat?monat=JJJJ-MM&nutzerId=` | der Monat: Inhalt (abgeschlossen oder heute), offene Tage, Bestätigung, Abschluss mit Prüfwert, geänderte Tage, `abschliessbarAb` (vor diesem Zeitpunkt kein Abschluss, sonst `null`), `ausgesondert` (`am`, `abgeschlossenAm`, `jahre` nach der Aussonderung, sonst `null`) | selbst; andere: Inhaber, Planer, Lohnbüro |
+| `GET /monat?monat=JJJJ-MM&nutzerId=` | der Monat: Inhalt (abgeschlossen oder heute), offene Tage, Bestätigung, Abschluss mit Prüfwert, geänderte Tage, `tageswerte` (je Tag `sollMinuten`, `feiertag` und `gutschriftMinuten` nach R-33, beim Lesen berechnet und nicht Teil des Inhalts), `abschliessbarAb` (vor diesem Zeitpunkt kein Abschluss, sonst `null`), `ausgesondert` (`am`, `abgeschlossenAm`, `jahre` nach der Aussonderung, sonst `null`) | selbst; andere: Inhaber, Planer, Lohnbüro |
 | `GET /monat/stundenzettel?monat=&nutzerId=` | der Stundenzettel als PDF; `410 ausgesondert` nach der Aussonderung | wie oben |
 | `POST /monat/bestaetigen` | `{ monat }`: der eigene Monat, wie er heute steht | selbst |
 | `POST /monat/abschliessen` | `{ monat, nutzerId, grund? }`, schickt den Stundenzettel per Mail; Antwort mit `mail`; vor `abschliessbarAb` 409 `{ fehler: "schicht_kann_weiterlaufen", ab }` | Inhaber |

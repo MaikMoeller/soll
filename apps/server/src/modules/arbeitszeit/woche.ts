@@ -4,7 +4,6 @@ import {
   monatVon,
   plusTage,
   type Tag,
-  tagesSoll,
   tagInBerlin,
   zeitraumstand,
 } from "@soll/arbeitszeit";
@@ -14,17 +13,10 @@ import { sollGrundlagen } from "./grundlagen.ts";
 import { monatJetzt } from "./monat.ts";
 import { lesefenster, type Monatsinhalt } from "./monatsinhalt.ts";
 import { stempelungenIn } from "./stempelungen.ts";
+import { type Tageswert, tageswerte } from "./tageswerte.ts";
 
-/**
- * The Soll of a day of the week: 0 on a holiday, null without a model ("nicht hinterlegt"); with
- * the minutes its absences credit to Ist, so the rows add up to the week's Ist
- */
-export type Wochentag = {
-  tag: Tag;
-  sollMinuten: number | null;
-  feiertag: string | null;
-  gutschriftMinuten: number;
-};
+/** The Soll of a day of the week by R-33, with its credit, so the rows add up to the week's Ist */
+export type Wochentag = Tageswert;
 
 /** A week of a person now (#139) */
 export type Woche = {
@@ -68,27 +60,20 @@ export const wocheJetzt = (
       abwesenheiten,
       arbeitstage: gelesen.ok ? gelesen.wert : [],
     });
+  const werte = tageswerte(db, betriebId, nutzerId, tage, abwesenheiten);
+  const offen = werte.filter((wert) => wert.sollMinuten === null).map((wert) => wert.tag);
   return {
     montag,
     inhalte,
-    tage: tage.map((tag) => {
-      const soll = grundlagen && tagesSoll(tag, grundlagen, abwesenheiten);
-      return soll?.ok
+    tage: werte,
+    summen:
+      stand?.ok && offen.length === 0
         ? {
-            tag,
-            sollMinuten: soll.wert.sollMinuten,
-            feiertag: soll.wert.feiertag?.name ?? null,
-            gutschriftMinuten: soll.wert.gutschriftMinuten,
+            sollMinuten: stand.wert.sollMinuten,
+            istMinuten: stand.wert.istMinuten,
+            saldoMinuten: stand.wert.saldoMinuten,
           }
-        : { tag, sollMinuten: null, feiertag: null, gutschriftMinuten: 0 };
-    }),
-    summen: stand?.ok
-      ? {
-          sollMinuten: stand.wert.sollMinuten,
-          istMinuten: stand.wert.istMinuten,
-          saldoMinuten: stand.wert.saldoMinuten,
-        }
-      : null,
-    nichtHinterlegt: stand?.ok ? [] : stand?.grund === "nicht_hinterlegt" ? stand.tage : tage,
+        : null,
+    nichtHinterlegt: stand?.ok ? offen : stand?.grund === "nicht_hinterlegt" ? stand.tage : tage,
   };
 };

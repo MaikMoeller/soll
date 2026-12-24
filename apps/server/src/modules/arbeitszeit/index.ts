@@ -50,7 +50,6 @@ export { pruefexportPerson } from "./pruefexport.ts";
 export { type Pruefung, pruefwertEinesMonats } from "./pruefseite.ts";
 export {
   fruehesterSollquellenTag,
-  planSollAmTag,
   planSollFuerTage,
   planSollImMonat,
   type SollquelleErgebnis,
@@ -75,6 +74,7 @@ export {
 } from "./stempelungen.ts";
 export { stundenzettelAus } from "./stundenzettel.ts";
 export { type TagAnsicht, tagLesen } from "./tag.ts";
+export { type Tageswert, tageswerteDesInhalts } from "./tageswerte.ts";
 export {
   abwesenheitenUebernehmen,
   type Herkunft,
