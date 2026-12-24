@@ -145,6 +145,20 @@ Arbeitszeit unter dem Stempelknopf, ohne (Solo) allein.
   eine Buchung oder eine Stempelung stimmt nicht. Soll ändert nichts und sperrt nichts. Ohne Modul
   Arbeitszeit oder für jemanden, der in Soll nicht stempelt, gibt es keinen Hinweis.
 
+- **Lücken füllen.** In der Liste der Buchungen steht gestempelte Arbeitszeit, die noch nicht gebucht
+  ist, als ruhige Zeile („10:15–11:00 · nicht gebucht · 0:45“). „Buchen“ öffnet „Buchung nachtragen“
+  mit diesem Beginn und Ende; Auftrag und Tätigkeit wählt man selbst. Es ist ein Angebot, keine
+  Warnung, und nichts wird von selbst gebucht.
+    - Ruhepausen sind keine Lücke; eine Unterbrechung unter 15 Minuten zählt als Arbeitszeit
+      (§ 4 Satz 2 ArbZG).
+    - Lücken unter 5 Minuten fehlen, sie entstehen beim Wechseln und Stempeln von selbst.
+    - Zieht das Arbeitszeitmodell die Pause automatisch ab, zeigt die Zeile die ganze gestempelte Zeit,
+      denn Soll weiß nicht, wann die Pause lag. Man lässt sie beim Buchen selbst weg, sonst erscheint der
+      Hinweis auf mehr Projektzeit. Fehlen nur noch die abgezogenen Minuten, gibt es keine Lücke
+      mehr; Lücken unter 5 Minuten zählen dabei nicht mit.
+    - Jede Person sieht nur ihre eigenen Lücken, auch Inhaber und Planer. Ohne gestempelte Zeit (Solo)
+      gibt es keine.
+
 | Beispiel (Sandra, 20.11.2026) | gestempelt | gebucht | Hinweis |
 | --- | --- | --- | --- |
 | Kommen 7:00, Gehen 9:00; Montage 7:00–9:00 | 2:00 | 2:00 | keiner |
@@ -399,7 +413,7 @@ Alle Routen liegen unter `/api/v1/projektzeit` und verlangen eine Sitzung im Bet
 | `GET /saetze`, `POST /saetze`, `DELETE /saetze/{id}` | Inhaber, Planer | Stundensätze |
 | `GET /saetze/personen` | Inhaber, Planer | die Personen, die ein Satz nennen kann |
 | `GET /saetze/gilt?projektId=&taetigkeitId=&nutzerId=&tag=` | Inhaber, Planer | der Satz, der für eine Buchung gilt, oder `nicht_hinterlegt` |
-| `GET /stoppuhr?tag=&nutzerId=` | alle außer Geräten (eine andere Person nur Inhaber und Planer) | der Arbeitstag (ohne `tag` der der laufenden Buchung, sonst der heutige): `laufend`, `buchungen` mit `minuten` und `kommen`, `gebuchtMinuten`, `gestempeltMinuten` (`null` ohne Erfassung), `hinweis`, `zuletzt` |
+| `GET /stoppuhr?tag=&nutzerId=` | alle außer Geräten (eine andere Person nur Inhaber und Planer) | der Arbeitstag (ohne `tag` der der laufenden Buchung, sonst der heutige): `laufend`, `buchungen` mit `minuten` und `kommen`, `gebuchtMinuten`, `gestempeltMinuten` (`null` ohne Erfassung), `hinweis`, `luecken` mit `beginn`, `ende` und `minuten` (`null` ohne Erfassung und für eine andere Person), `zuletzt` |
 | `POST /stoppuhr/start` | alle außer Geräten | `{ projektId, taetigkeitId, notiz? }`: startet die eigene Stoppuhr, `201` mit `laufend` und der beendeten Buchung `beendet`; dieselbe Kombination noch einmal ändert nichts (`200`) |
 | `POST /stoppuhr/stopp` | alle außer Geräten | stoppt die eigene Stoppuhr; `beendet` ist `null` für eine Buchung ohne Minute, `409 laeuft_nicht` ohne laufende |
 | `POST /buchungen` | alle außer Geräten (`nutzerId` einer anderen Person nur Inhaber und Planer) | `{ projektId, taetigkeitId, beginn, ende, notiz? }` in UTC-Millisekunden auf der vollen Minute: eine Buchung von Hand |
