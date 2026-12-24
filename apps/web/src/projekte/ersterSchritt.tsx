@@ -13,7 +13,9 @@ import { m } from "../paraglide/messages.js";
 export const ErsterSchritt = () => {
   const kunden = abfrage(ressourcen.kunden);
   const projekte = abfrage(ressourcen.projekte);
-  const kundeFehlt = () => daten(kunden.data)?.kunden.length === 0;
+  // an archived customer takes no order (auftraege.tsx)
+  const kundeFehlt = () =>
+    daten(kunden.data)?.kunden.every((kunde) => kunde.archiviertAm !== null) === true;
   const auftragFehlt = () =>
     daten(kunden.data) !== undefined && daten(projekte.data)?.projekte.length === 0;
   return (
@@ -21,7 +23,7 @@ export const ErsterSchritt = () => {
       <Link
         to="/projekte"
         search={{ reiter: kundeFehlt() ? "kunden" : "auftraege" }}
-        class={knopfLink}
+        class={`${knopfLink} min-h-11 md:min-h-0`}
       >
         {kundeFehlt() ? m.kunde_erster() : m.auftrag_erster()}
       </Link>
