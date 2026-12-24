@@ -376,7 +376,8 @@ Herstellers vor.
   aus `@speicherstadt/gobd-kern` (`./pruefwert`, `./dateispeicher`;
   [Speicherstadt/bausteine](https://github.com/Speicherstadt/bausteine/tree/main/packages/gobd-kern)).
   Die Hash-Kette ist Solls eigene, weil `./sql` und `./sperren` dort PostgreSQL voraussetzen; die
-  Texte der Verfahrensdokumentation (`verfahrensdoku/`) sind abgeschrieben und nennen ihre Quelle.
+  Texte der Verfahrensdokumentation sind aus `verfahrensdoku/` im selben Paket abgeschrieben und
+  nennen ihre Quelle.
 - **Kennwort**: `Speicherstadt/kennwort` für denselben Stack in der Praxis (Solid 2, Hono, Better
   Auth, Paraglide, das UI-Paket, CI und Doku).
 - **Haben**: `firsttris/haben`, `docs/api.md` für `POST /api/v1/leistungen`, `docs/lohn.md` für die

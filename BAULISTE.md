@@ -46,7 +46,7 @@ Session hakt nur in ihrer Phase ab und rebased vor jedem Merge auf `origin/main`
   Binary eingebettet. Jede Schreiboperation hängt in derselben Transaktion ein Kettenglied an
   (Akteur, Zeitpunkt, Tabelle, Zeile, Hash des Inhalts, Hash des Vorgängers); der Inhalt liegt
   getrennt vom Kettenglied, damit er nach der Frist ausgesondert werden kann. Prüfung der Kette und
-  Prüfwert „Nr. 1234 · <SHA-256>“ aus `@speicherstadt/gobd-kern/pruefwert`.
+  Prüfwert „Nr. 1234 · <SHA-256>“ (Format aus `@speicherstadt/gobd-kern/pruefwert`).
   Fertig, wenn: eine geänderte Zeile und ein geändertes Kettenglied bei der Prüfung auffallen, ein
   entfernter Inhalt die Prüfung nicht bricht und ein Test über alle Schreibfunktionen zeigt, dass
   keine an der Kette vorbei schreibt. Dazu: ein entferntes oder abgeschnittenes Kettenglied und eine
