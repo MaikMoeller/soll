@@ -1,11 +1,12 @@
 import { Button, Dialog, Input } from "@soll/ui";
-import { createSignal, createUniqueId, For, Show } from "solid-js";
+import { createEffect, createSignal, createUniqueId, For, Show } from "solid-js";
 import { aenderung } from "../abfragen/abfrage.ts";
 import { alle, PFAD } from "../abfragen/schluessel.ts";
 import { api } from "../api.ts";
 import { feld } from "../einrichtung/stil.ts";
 import { m } from "../paraglide/messages.js";
 import { nfcLesen, nfcLeser } from "../terminal/nfc.ts";
+import { kartenleser } from "./karteLeser.ts";
 
 export type Kartenart = "uid" | "ntag424";
 
@@ -54,9 +55,9 @@ const uidLesen = (onUid: (uid: string) => void) => {
 };
 
 /**
- * Entering a card for a person (S-802): its kind, its UID, typed or read on this device, and for
- * an NTAG 424 DNA the two keys it was personalised with; the keys go to the server once and are
- * kept there encrypted, never shown again
+ * Entering a card for a person (S-802): its kind, its UID, typed or read on this device by NFC or by
+ * a USB reader (#171), and for an NTAG 424 DNA the two keys it was personalised with; the keys go to
+ * the server once and are kept there encrypted, never shown again
  */
 export const KarteDialog = (props: {
   offen: boolean;
@@ -66,6 +67,10 @@ export const KarteDialog = (props: {
   const [art, setArt] = createSignal<Kartenart>("uid");
   const [uid, setUid] = createSignal("");
   const [fehler, setFehler] = createSignal("");
+  createEffect(
+    () => props.offen,
+    (offen) => (offen ? kartenleser("uid", setUid) : undefined),
+  );
   const eintragen = aenderung(
     (body: Record<string, string>) => api(PFAD.terminalKarten, { body }),
     () => [alle(PFAD.terminalKarten)],
@@ -104,6 +109,7 @@ export const KarteDialog = (props: {
           ]}
         />
         <Input
+          name="uid"
           label={m.terminal_karte_uid()}
           hinweis={
             art() === "ntag424"

@@ -723,7 +723,7 @@
   "terminal_karte_einfach": "basit, PIN ile",
   "terminal_karte_ntag": "NTAG 424 DNA",
   "terminal_karte_uid": "Kart UID'si",
-  "terminal_karte_uid_hinweis": "Onaltılık 4, 7 veya 10 bayt, örneğin 04:A1:B2:C3:D4:E5:F6",
+  "terminal_karte_uid_hinweis": "USB okuyucuyla: kartı şimdi okut. Elle: onaltılık 4, 5, 7 veya 10 bayt, örneğin 04:A1:B2:C3:D4:E5:F6, ya da okuyucunun ondalık numarası",
   "terminal_karte_uid_hinweis_ntag": "Onaltılık 7 bayt, örneğin 04:A1:B2:C3:D4:E5:F6; bir NTAG 424 DNA'nın UID'si her zaman 7 bayttır",
   "terminal_karte_meta": "SDMMetaReadKey (32 onaltılık karakter)",
   "terminal_karte_datei": "SDMFileReadKey (32 onaltılık karakter)",

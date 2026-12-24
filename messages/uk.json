@@ -723,7 +723,7 @@
   "terminal_karte_einfach": "проста, з PIN",
   "terminal_karte_ntag": "NTAG 424 DNA",
   "terminal_karte_uid": "UID картки",
-  "terminal_karte_uid_hinweis": "4, 7 або 10 байтів у hex, напр. 04:A1:B2:C3:D4:E5:F6",
+  "terminal_karte_uid_hinweis": "Зі зчитувачем USB: приклади картку зараз. Вручну: 4, 5, 7 або 10 байтів у hex, напр. 04:A1:B2:C3:D4:E5:F6, або десятковий номер зі зчитувача",
   "terminal_karte_uid_hinweis_ntag": "7 байтів у hex, напр. 04:A1:B2:C3:D4:E5:F6; NTAG 424 DNA завжди має UID із 7 байтів",
   "terminal_karte_meta": "SDMMetaReadKey (32 hex-символи)",
   "terminal_karte_datei": "SDMFileReadKey (32 hex-символи)",

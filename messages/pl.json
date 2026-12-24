@@ -723,7 +723,7 @@
   "terminal_karte_einfach": "zwykła, z PIN-em",
   "terminal_karte_ntag": "NTAG 424 DNA",
   "terminal_karte_uid": "UID karty",
-  "terminal_karte_uid_hinweis": "4, 7 lub 10 bajtów szesnastkowo, np. 04:A1:B2:C3:D4:E5:F6",
+  "terminal_karte_uid_hinweis": "Z czytnikiem USB: przyłóż teraz kartę. Ręcznie: 4, 5, 7 lub 10 bajtów szesnastkowo, np. 04:A1:B2:C3:D4:E5:F6, albo numer dziesiętny z czytnika",
   "terminal_karte_uid_hinweis_ntag": "7 bajtów szesnastkowo, np. 04:A1:B2:C3:D4:E5:F6; NTAG 424 DNA ma zawsze UID z 7 bajtów",
   "terminal_karte_meta": "SDMMetaReadKey (32 znaki hex)",
   "terminal_karte_datei": "SDMFileReadKey (32 znaki hex)",
