@@ -132,7 +132,8 @@ Wer die erste Frage mit Nein beantwortet, arbeitet allein: Soll hat dann nur das
 Es gibt kein Stempeln, keine Prüfung nach dem Arbeitszeitgesetz, keine Abwesenheiten, keinen
 Dienstplan und keine Erinnerungen; als Inhaber bist du kein Arbeitnehmer, für dich gilt das
 Arbeitszeitgesetz nicht (§ 2 Abs. 2 ArbZG). Heute sagt das und schickt dich zu Projekte, wo du deine
-Stunden buchst. Die Adressen der anderen Bereiche führen zu Heute, der Server lehnt ihre Aufrufe ab.
+Stunden buchst. Solange es keinen Auftrag gibt, steht dort für Inhaber und Planer ein Knopf zum
+nächsten Schritt: erst zum ersten Kunden, dann zum ersten Auftrag. Die Adressen der anderen Bereiche führen zu Heute, der Server lehnt ihre Aufrufe ab.
 
 Lädst du später die erste beschäftigte Person ein (Mitarbeiter, Planer, Lohnbüro oder
 Betriebsrat), schaltet Soll die Arbeitszeit ein, sobald sie die Einladung annimmt; ebenso, wenn eine
