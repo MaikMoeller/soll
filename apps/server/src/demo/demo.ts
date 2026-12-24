@@ -79,7 +79,7 @@ export const demoApp = (
     mail: null,
     geheimerSchluessel,
     vapidOeffentlich: vapid.oeffentlich,
-    dateien: dateispeicher(() => join(ziel, "dateien")),
+    dateien: dateispeicher({ verzeichnis: () => join(ziel, "dateien") }),
   });
   const holen = async (adresse: string, init: RequestInit) => app.request(adresse, init);
   return { ...datenbank, app, holen };

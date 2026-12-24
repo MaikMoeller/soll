@@ -1,3 +1,5 @@
+import { rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   datei,
@@ -114,6 +116,27 @@ describe("an import from another tool (S-701)", () => {
     expect(antwort.headers.get("content-disposition")).toContain("altes-tool.csv");
     expect(await antwort.text()).toBe(WEBER_CSV);
     expect((await weber.anfrage(`${IMP}/unbekannt/datei`)).status).toBe(404);
+  });
+
+  it("refuses the download of a changed or missing original file with the reason", async () => {
+    const { server, weber, sandra, max } = await weberZumUmzug();
+    const { importId, dateiSha256 } = await uebernehmen(
+      weber,
+      koerper(zuordnungFuer(sandra.nutzerId, max.nutzerId)),
+    );
+    const sha256 = String(dateiSha256);
+    const original = join(dirname(server.pfad), "dateien", sha256.slice(0, 2), sha256);
+    const herunterladen = () => weber.anfrage(`${IMP}/${importId}/datei`);
+
+    await writeFile(original, "changed");
+    const veraendert = await herunterladen();
+    expect(veraendert.status).toBe(409);
+    expect(await json(veraendert)).toEqual({ fehler: "beschaedigt" });
+
+    await rm(original);
+    const fehlend = await herunterladen();
+    expect(fehlend.status).toBe(409);
+    expect(await json(fehlend)).toEqual({ fehler: "fehlt" });
   });
 
   it("closes the months the old tool had closed, with a Prüfwert and the reason", async () => {
