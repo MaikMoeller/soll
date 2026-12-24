@@ -44,6 +44,16 @@ describe("an import from another tool (S-701)", () => {
     );
   });
 
+  it("names the SHA-256 and the size of the file in the preview", async () => {
+    const { weber } = await weberZumUmzug();
+    const vorschau = await json(await vorschauVon(weber));
+    expect(vorschau.datei).toEqual({
+      name: "altes-tool.csv",
+      sha256: new Bun.CryptoHasher("sha256").update(WEBER_CSV).digest("hex"),
+      bytes: Buffer.byteLength(WEBER_CSV),
+    });
+  });
+
   it("runs dry without writing, takes over, and a second run creates nothing twice", async () => {
     const { weber, sandra, max } = await weberZumUmzug();
     const body = koerper(zuordnungFuer(sandra.nutzerId, max.nutzerId));
