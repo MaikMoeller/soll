@@ -70,6 +70,15 @@ test("the owner enters a tag with the reader and its person stamps with tag and 
   await lesen(jonas, NUMMER);
   await speichern.click();
   await expect(dialog.getByRole("alert")).toHaveText(t("terminal_karte_vergeben"));
+
+  // the next tag is a new try; a number too short says what fits, nothing about keys
+  await lesen(jonas, NUMMER_HEX);
+  await expect(dialog.getByRole("alert")).toBeHidden();
+  await expect(dialog.getByRole("status")).toHaveText(t("terminal_karte_gelesen"));
+  await nummer.fill("4711");
+  await expect(dialog.getByRole("status")).toBeEmpty();
+  await speichern.click();
+  await expect(dialog.getByRole("alert")).toHaveText(t("terminal_karte_ungueltig_uid"));
   await dialog.getByRole("button", { name: t("abbrechen") }).click();
 
   const tablet = await tabletOeffnen(browser, test.info());
@@ -123,8 +132,8 @@ test("tells reader and person apart: speed, mixed keys, two tags, focus, no Ente
     await fertig.focus();
     await lesen(tablet, NUMMER_HEX);
     await expect(hallo(tablet, "Sandra Kühn")).toBeVisible();
-    await fertig.focus();
-    await tasten(tablet, anschlaege("", MENSCH_MS));
+    // a person's Enter, as soon after the reader's as a person can, presses it
+    await tasten(tablet, [...anschlaege(NUMMER_HEX, LESER_MS), { key: "Enter", nach: MENSCH_MS }]);
     await expect(tablet.getByRole("region", { name: t("kiosk_pin_eingeben") })).toBeVisible();
     await tablet
       .getByRole("button", { name: t("kiosk_ziffer", { ziffer: 7 }), exact: true })

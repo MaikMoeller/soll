@@ -10,9 +10,10 @@ import { kartenleser } from "./karteLeser.ts";
 
 export type Kartenart = "uid" | "ntag424";
 
-const FEHLER: Record<string, () => string> = {
+const FEHLER: Record<string, (art: Kartenart) => string> = {
   karte_vergeben: () => m.terminal_karte_vergeben(),
-  ungueltig: () => m.terminal_karte_ungueltig(),
+  ungueltig: (art) =>
+    art === "ntag424" ? m.terminal_karte_ungueltig() : m.terminal_karte_ungueltig_uid(),
 };
 
 /** A native select with its label, in the look of Input */
@@ -67,17 +68,24 @@ export const KarteDialog = (props: {
   const [art, setArt] = createSignal<Kartenart>("uid");
   const [uid, setUid] = createSignal("");
   const [fehler, setFehler] = createSignal("");
+  const [gelesen, setGelesen] = createSignal(false);
+  /** A number typed by hand or read from a card; what the server said about the one before is over */
+  const neueUid = (wert: string, vonKarte: boolean) => {
+    setUid(wert);
+    setGelesen(vonKarte);
+    setFehler("");
+  };
+  const karteGelesen = (nummer: string) => neueUid(nummer, true);
   createEffect(
     () => props.offen,
-    (offen) => (offen ? kartenleser("uid", setUid) : undefined),
+    (offen) => (offen ? kartenleser("uid", karteGelesen) : undefined),
   );
   const eintragen = aenderung(
     (body: Record<string, string>) => api(PFAD.terminalKarten, { body }),
     () => [alle(PFAD.terminalKarten)],
   );
   const schliessen = () => {
-    setFehler("");
-    setUid("");
+    neueUid("", false);
     setArt("uid");
     props.onSchliessen();
   };
@@ -86,7 +94,7 @@ export const KarteDialog = (props: {
     const form = event.currentTarget as HTMLFormElement;
     const werte = Object.fromEntries(new FormData(form)) as Record<string, string>;
     const antwort = await eintragen.mutate({ ...werte, art: art(), uid: uid() });
-    if (!antwort.ok) return setFehler((FEHLER[antwort.fehler] ?? m.fehler_speichern)());
+    if (!antwort.ok) return setFehler((FEHLER[antwort.fehler] ?? m.fehler_speichern)(art()));
     form.reset();
     schliessen();
   };
@@ -108,22 +116,27 @@ export const KarteDialog = (props: {
             { wert: "ntag424", text: m.terminal_karte_art_ntag() },
           ]}
         />
-        <Input
-          name="uid"
-          label={m.terminal_karte_uid()}
-          hinweis={
-            art() === "ntag424"
-              ? m.terminal_karte_uid_hinweis_ntag()
-              : m.terminal_karte_uid_hinweis()
-          }
-          value={uid()}
-          onInput={(event) => setUid(event.currentTarget.value)}
-          autocomplete="off"
-          spellcheck={false}
-          required
-        />
+        <div>
+          <Input
+            name="uid"
+            label={m.terminal_karte_uid()}
+            hinweis={
+              art() === "ntag424"
+                ? m.terminal_karte_uid_hinweis_ntag()
+                : m.terminal_karte_uid_hinweis()
+            }
+            value={uid()}
+            onInput={(event) => neueUid(event.currentTarget.value, false)}
+            autocomplete="off"
+            spellcheck={false}
+            required
+          />
+          <p role="status" class="text-[12px]">
+            {gelesen() ? m.terminal_karte_gelesen() : ""}
+          </p>
+        </div>
         <Show when={nfcLeser()}>
-          <Button variant="outline" onClick={() => uidLesen(setUid)}>
+          <Button variant="outline" onClick={() => uidLesen(karteGelesen)}>
             {m.terminal_karte_lesen()}
           </Button>
         </Show>

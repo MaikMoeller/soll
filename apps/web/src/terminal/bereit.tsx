@@ -68,7 +68,7 @@ export const Bereit = (props: {
       class="flex flex-col items-center justify-center gap-8 p-12"
     >
       <div class="flex flex-col items-center gap-4">
-        <span class="text-[22px] text-muted-foreground">
+        <span aria-live="polite" class="text-[22px] text-muted-foreground">
           {props.karte ? m.kiosk_karte_pin() : m.kiosk_pin()}
         </span>
         <Punkte anzahl={pin().length} />
