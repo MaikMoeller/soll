@@ -62,6 +62,25 @@ describe("the kiosk's keyboard (#171)", () => {
     expect(ereignisse).toEqual([`karte ${NUMMER}`]);
   });
 
+  // docs/terminal.md, "USB-Leser": 10 to 30 ms between two keys
+  it("counts a second Enter from the first one, at the slowest interval the docs recommend", () => {
+    const { ereignisse, taste, tippen } = aufbau("button");
+    tippen(NUMMER, 30);
+    expect(taste("Enter", 30)).toBe(false);
+    expect(taste("Enter", 30)).toBe(false);
+    expect(ereignisse).toEqual([`karte ${NUMMER}`]);
+  });
+
+  it("deletes the digit typed just before, although it is still held back", () => {
+    const { ereignisse, taste } = aufbau();
+    taste("4", 200);
+    taste("9", 60);
+    taste("Backspace", 60);
+    taste("7", 60);
+    vi.advanceTimersByTime(RUHE_MS);
+    expect(ereignisse).toEqual(["4", "9", "loeschen", "7"]);
+  });
+
   it("does not confirm a PIN with the reader's Enter", () => {
     const { ereignisse, taste, tippen } = aufbau();
     tippen("471100", 60);

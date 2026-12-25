@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { koppeln, pinSetzen, pinTippen, t, tabletOeffnen, weberMitTerminal } from "./kiosk.ts";
 import { anschlaege, LESER_MS, lesen, MENSCH_MS, NUMMER, tasten } from "./leser.ts";
-import { NTAG } from "./nfc.ts";
+import { ersatzFuerNfc, karteAuflegen, NTAG, UID_KARTE } from "./nfc.ts";
 
 test.use({ locale: "de" });
 
@@ -37,6 +37,35 @@ test("a reader leaves the keys of an NTAG 424 DNA and the closed dialog alone @t
   await lesen(jonas, NUMMER, false);
   await eintragen.click();
   await expect(nummer).toHaveValue("");
+});
+
+test("the dialog says that a card was read by NFC, and what is wrong with a key @terminal", async ({
+  page: jonas,
+  browser,
+}) => {
+  await jonas.addInitScript(ersatzFuerNfc, true);
+  await weberMitTerminal(jonas, browser, test.info());
+  const eintragen = jonas.getByRole("button", { name: t("terminal_karte_eintragen") });
+  const dialog = jonas.getByRole("dialog");
+  await eintragen.click();
+  await dialog.getByRole("button", { name: t("terminal_karte_lesen") }).click();
+  await karteAuflegen(jonas, UID_KARTE);
+  await expect(dialog.getByLabel(t("terminal_karte_uid"))).toHaveValue(UID_KARTE);
+  await expect(dialog.getByRole("status")).toHaveText(t("terminal_karte_gelesen"));
+
+  await dialog.getByLabel(t("terminal_karte_art")).selectOption("ntag424");
+  await dialog.getByLabel(t("terminal_karte_meta")).fill("0".repeat(32));
+  await dialog.getByLabel(t("terminal_karte_datei")).fill(NTAG.datei);
+  await dialog.getByRole("button", { name: t("terminal_speichern") }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(t("terminal_karte_ungueltig"));
+
+  // opened again it says nothing about the last card
+  await dialog.getByRole("button", { name: t("abbrechen") }).click();
+  await expect(dialog).toBeHidden();
+  await eintragen.click();
+  await expect(dialog.getByLabel(t("terminal_karte_uid"))).toHaveValue("");
+  await expect(dialog.getByRole("status")).toBeEmpty();
+  await expect(dialog.getByRole("alert")).toBeHidden();
 });
 
 for (const [name, folge] of [
