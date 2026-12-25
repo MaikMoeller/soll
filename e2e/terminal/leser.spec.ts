@@ -139,12 +139,14 @@ test("tells reader and person apart: speed, mixed keys, two tags, focus, no Ente
     await fertig.click();
   });
 
-  await test.step("digits typed before the tag go, those after it are the PIN", async () => {
+  await test.step("a PIN begun before the tag goes on after it, also when the tag is read twice", async () => {
+    const tag = [{ key: "0", nach: MENSCH_MS }, ...anschlaege(NUMMER.slice(1), LESER_MS)];
     await tasten(tablet, [
-      ...anschlaege("99", MENSCH_MS, false),
-      { key: "0", nach: MENSCH_MS },
-      ...anschlaege(NUMMER.slice(1), LESER_MS),
-      ...anschlaege(SANDRA, MENSCH_MS),
+      ...anschlaege(SANDRA.slice(0, 2), MENSCH_MS, false),
+      ...tag,
+      ...anschlaege(SANDRA.slice(2, 4), MENSCH_MS, false),
+      ...tag,
+      ...anschlaege(SANDRA.slice(4), MENSCH_MS),
     ]);
     await expect(hallo(tablet, "Sandra Kühn")).toBeVisible();
     await fertig.click();

@@ -1,6 +1,6 @@
 import { Button, Icon } from "@soll/ui";
 import { Nfc, QrCode } from "lucide";
-import { createEffect, createSignal, For, flush, onSettled, Show } from "solid-js";
+import { createSignal, For, flush, onSettled, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import type { Nfc as NfcStand } from "./ablauf.ts";
 import { PIN_MIN, pinNach, pinVollstaendig, type Taste } from "./eingabe.ts";
@@ -31,16 +31,16 @@ const Punkte = (props: { anzahl: number }) => (
 /**
  * The right half while nobody is recognised: the PIN with the number pad, the QR code button where
  * the browser reads QR codes, and what went wrong last. A lock disables the pad until it ends. With
- * a plain card held to the tablet the PIN goes with the card (S-802), and digits typed before it are
- * dropped; where Chrome waits for a tap to allow NFC, a button asks for it. The keyboard comes in
- * through `tastatur`, which keeps a USB reader's number out of the PIN (leser.ts).
+ * a plain card held to the tablet the PIN goes with the card (S-802); where Chrome waits for a tap to
+ * allow NFC, a button asks for it. The keyboard comes in through `tastatur`, which keeps a USB
+ * reader's number out of the PIN (leser.ts).
  */
 export const Bereit = (props: {
   meldung: Meldung | null;
   jetzt: number;
   mitQr: boolean;
   beschaeftigt: boolean;
-  karte: { uid: string } | null;
+  karte: boolean;
   nfc: NfcStand;
   tastatur: (ziffernfeld: (taste: Taste) => void) => () => void;
   onPin: (pin: string) => void;
@@ -62,12 +62,6 @@ export const Bereit = (props: {
     setPin((alt) => pinNach(alt, t));
   };
   onSettled(() => props.tastatur(taste));
-  createEffect(
-    () => props.karte,
-    (karte) => {
-      if (karte) setPin("");
-    },
-  );
   return (
     <section
       aria-label={m.kiosk_pin_eingeben()}

@@ -160,7 +160,7 @@ export const Kiosk = () => {
                 jetzt={kiosk.jetzt()}
                 mitQr={Detector !== undefined}
                 beschaeftigt={kiosk.beschaeftigt()}
-                karte={kiosk.karte()}
+                karte={kiosk.karte() !== null}
                 nfc={kiosk.nfc()}
                 tastatur={tastatur.hoeren}
                 onPin={kiosk.pin}
