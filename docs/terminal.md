@@ -139,10 +139,13 @@ Kleinschreibung, Leerzeichen, Striche und Doppelpunkte zählen nicht.
 
 **Leser oder Mensch**: Das Terminal unterscheidet beide am Tempo. Mindestens sechs Zeichen mit
 höchstens 50 Millisekunden Abstand kommen vom Leser; das Enter danach ist üblich, aber nicht nötig.
-Gängige Leser warten rund 10 Millisekunden, Menschen tippen im Schnitt
-[nicht schneller als etwa 60](https://www.pokristensson.com/pubs/DhakalEtAlCHI2018.pdf). Alles andere
-gilt als von Hand getippt und geht an die PIN. Wartet ein Leser länger, muss sein Abstand („Key
-Interval“ oder ähnlich) kleiner eingestellt werden.
+Menschen tippen im Schnitt
+[nicht schneller als etwa 60 Millisekunden](https://www.pokristensson.com/pubs/DhakalEtAlCHI2018.pdf).
+Was langsamer oder kürzer ist, gilt als von Hand getippt und geht an die PIN. Deshalb den Leser so
+einstellen:
+
+- **Abstand** zwischen zwei Zeichen („Key Interval“ oder ähnlich) höchstens 50 Millisekunden;
+- **führende Nullen** mitsenden, sonst kann eine Nummer weniger als sechs Zeichen haben.
 
 ## Stempeln
 

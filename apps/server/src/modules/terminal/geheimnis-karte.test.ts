@@ -8,8 +8,9 @@ describe("the keys and the UID of a card (S-802)", () => {
     expect(uidNormalisieren("a1-b2-c3-d4")).toBe("A1B2C3D4");
   });
 
-  // the tag 01 026F6C8A in the four formats of a usual EM4100 reader: all five bytes or the lower four
-  // in hex, the lower four or three in decimal (yarongtech.com, "125khz usb rfid reader": 10D, 10H, 8D, 8H)
+  // the tag 01 026F6C8A in the four formats of a usual EM4100 reader (yarongtech.com, "125khz usb rfid
+  // reader": 10D, 10H, 8D, 8H): all five bytes or the lower four in hex, the lower four or three in
+  // decimal; numbers worked out by hand, 0x026F6C8A = 40856714 and 0x6F6C8A = 7302282
   it.each([
     ["0040856714", "0040856714"],
     ["01026f6c8a", "01026F6C8A"],

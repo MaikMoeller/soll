@@ -3,13 +3,13 @@ import { type Taste, tasteAus } from "./eingabe.ts";
 /*
  * USB readers that type a tag's number like a keyboard, the usual kind for 125 kHz tags (EM4100,
  * #171). Nothing in a key event says who typed it, only the interval between two characters does:
- * readers wait about 10 ms (Inveo RFID USB Pocket, "Key Interval", default 10; onScan.js expects
- * 30 ms on average), while nobody among 168,000 people typed faster than 60 ms on average (Dhakal et
- * al., "Observations on Typing from 136 Million Keystrokes", CHI 2018: "a lower bound of about 60 ms").
+ * onScan.js expects 30 ms on average from a scanner (`avgTimeByChar`), while nobody among 168,000
+ * people typed faster than 60 ms on average (Dhakal et al., "Observations on Typing from 136 Million
+ * Keystrokes", CHI 2018: "a lower bound of about 60 ms").
  */
 
 /** Two characters at most this far apart belong to one run */
-export const ABSTAND_MS = 50;
+const ABSTAND_MS = 50;
 /**
  * After this silence a run is over, also without Enter. Until then its characters are held back, so
  * a digit typed by hand shows this late: a tenth of a second still feels immediate

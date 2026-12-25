@@ -12,7 +12,7 @@ export const NUMMER = "0040856714";
 /** Another tag, from a reader set to all five bytes in hex */
 export const NUMMER_HEX = "0103a1b2c4";
 
-/** What a reader waits between two characters (Inveo RFID USB Pocket, "Key Interval": 10) */
+/** Well below the 30 ms onScan.js expects of a scanner on average; an assumption, not measured on a device */
 export const LESER_MS = 10;
 /** The fastest mean interval seen in people typing (Dhakal et al., CHI 2018: "a lower bound of about 60 ms") */
 export const MENSCH_MS = 60;
