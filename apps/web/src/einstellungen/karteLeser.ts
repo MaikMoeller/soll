@@ -33,7 +33,12 @@ export const kartenleser = (uidFeld: string, onNummer: (nummer: string) => void)
       if (!(ziel instanceof HTMLSelectElement)) return;
       if (weiter) event.preventDefault();
       else beruehrt.set(ziel, ziel.value);
-    } else if (event.key === "Enter" && folge.abschliessen()) event.preventDefault();
+      return;
+    }
+    const vomLeser =
+      (event.key === "Enter" && folge.enter(event.timeStamp)) ||
+      (event.key === " " && folge.trenner(event.timeStamp));
+    if (vomLeser) event.preventDefault();
   };
   window.addEventListener("keydown", gedrueckt);
   return () => {

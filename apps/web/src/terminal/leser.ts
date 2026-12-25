@@ -34,32 +34,57 @@ export const leserFolge = (deps: {
   onNummer: (nummer: string) => void;
   onHand: (zeichen: string) => void;
 }) => {
-  const stand = { folge: LEER, uhr: undefined as ReturnType<typeof setTimeout> | undefined };
+  const stand = {
+    folge: LEER,
+    uhr: undefined as ReturnType<typeof setTimeout> | undefined,
+    /** When the reader pressed its last key, until somebody types again */
+    leser: Number.NEGATIVE_INFINITY,
+  };
   const vergessen = () => {
     clearTimeout(stand.uhr);
     stand.folge = LEER;
   };
-  /** Ends the run; true if a reader typed it */
-  const abschliessen = (): boolean => {
+  /** Ends the run, by a key at `zeit` or by silence; true if a reader typed it */
+  const abschliessen = (zeit = stand.folge.zuletzt): boolean => {
     const { zeichen } = stand.folge;
     vergessen();
     if (zeichen.length < NUMMER_MIN) {
       if (zeichen) deps.onHand(zeichen);
       return false;
     }
+    stand.leser = zeit;
     if (zeichen.length <= NUMMER_MAX) deps.onNummer(zeichen);
     return true;
+  };
+  const fortsetzen = (folge: Folge) => {
+    clearTimeout(stand.uhr);
+    stand.folge = folge;
+    stand.uhr = setTimeout(() => abschliessen(), RUHE_MS);
   };
   /** One more character at `zeit` in ms; true if it goes on with the run */
   const zeichen = (neu: string, zeit: number): boolean => {
     const weiter = zeit - stand.folge.zuletzt <= ABSTAND_MS;
     if (!weiter) abschliessen();
-    clearTimeout(stand.uhr);
-    stand.folge = { zeichen: stand.folge.zeichen + neu, zuletzt: zeit };
-    stand.uhr = setTimeout(abschliessen, RUHE_MS);
+    stand.leser = Number.NEGATIVE_INFINITY;
+    fortsetzen({ zeichen: stand.folge.zeichen + neu, zuletzt: zeit });
     return weiter;
   };
-  return { zeichen, abschliessen, vergessen };
+  /**
+   * A space or an Enter at `zeit`, which is no part of the number: true if it comes from the reader,
+   * between two characters (the run goes on) or right behind the last. It must press no button then
+   */
+  const trenner = (zeit: number): boolean => {
+    if (stand.folge.zeichen && zeit - stand.folge.zuletzt <= ABSTAND_MS) {
+      fortsetzen({ ...stand.folge, zuletzt: zeit });
+      return true;
+    }
+    if (zeit - stand.leser > ABSTAND_MS) return false;
+    stand.leser = zeit;
+    return true;
+  };
+  /** An Enter at `zeit`: ends the run; true if it is the reader's, also a second one */
+  const enter = (zeit: number): boolean => abschliessen(zeit) || trenner(zeit);
+  return { zeichen, abschliessen, trenner, enter, vergessen };
 };
 
 /**
@@ -104,9 +129,10 @@ export const kioskTastatur = (onNummer: (nummer: string) => void) => {
       folge.zeichen(zeichen, event.timeStamp);
       return;
     }
+    if (event.key === " " && folge.trenner(event.timeStamp)) return event.preventDefault();
     const taste = tasteAus(event.key);
     if (!taste) return;
-    const vomLeser = folge.abschliessen();
+    const vomLeser = taste.art === "ok" ? folge.enter(event.timeStamp) : folge.abschliessen();
     if (taste.art === "ok" && !vomLeser && knopfImFokus()) return;
     event.preventDefault();
     if (!vomLeser) weitergeben(taste);
